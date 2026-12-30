@@ -12,6 +12,7 @@ var ui; var sfx; var cam; var sun; var env; var world; var ball
 var mi = 0; var M = {}; var pal = {}; var noise = FastNoiseLite.new()
 var me = {}; var pip = {}; var who
 var items = []; var places = []; var bugs = []; var solids = []; var bits = []; var plants = []
+var sweep = 0.0; var guide = 0.0; var idle = 0.0   # radar beam angle, seconds of arrow left, seconds since the last bit of progress
 var inp = {"move":Vector2.ZERO,"jet":false}; var manual = false   # manual: tests feed inp themselves
 var fuel = 1.0; var yaw = 0.0; var pitch = 0.32; var zoom = 9.0; var clock = 0.0
 var lang = Lang.new(); var running = false; var act = null; var cool = 0.0; var line = -1; var said = 0.0
@@ -73,8 +74,8 @@ func load_mission(i):
 		if g.t == "ship": ship.want[g.item] = g.n
 	if M.get("free"): ship.want = {"crystal":99,"part":99}
 	if M.has("smelter"): _place("smelter", M.smelter[0], M.smelter[1], 1.5, Look.smelter(world), {"ore":99})
-	if M.has("tower"):
-		var t = _place("tower", M.tower[0], M.tower[1], 0.5, Look.tower(world), {"metal":3})
+	if M.has("radar"):
+		var t = _place("radar", M.radar[0], M.radar[1], 0.5, Look.tower(world), {"metal":3})
 		for g in M.goals:
 			if g.t == "build": t.want.metal = g.n
 		t.node.get_node("build").scale = Vector3(1, 0.02, 1)
@@ -101,7 +102,7 @@ func load_mission(i):
 		pip.on = not M.get("asleep", false)
 		pip.label = Label3D.new(); pip.label.billboard = BaseMaterial3D.BILLBOARD_ENABLED; pip.label.font_size = 64; pip.label.outline_size = 22; pip.label.pixel_size = 0.0065; pip.label.no_depth_test = true
 		pip.label.modulate = Color("ffffff"); pip.label.outline_modulate = Color("17343c"); pip.label.visible = false; pip.label.width = 700; pip.label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; pip.label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; pip.node.add_child(pip.label)
-	who = me
+	who = me; guide = 0.0; idle = 0.0; sweep = 0.0
 	yaw = PI + 0.5; zoom = 8.0; pitch = 0.24
 	mark = Look.node(world); Look.add(mark, Look.cyl(0.0, 0.32, 0.6, 4), Look.mat("ff7a1e", 1.0)); Look.add(mark, Look.box(0.2, 0.4, 0.2), Look.mat("ff7a1e", 1.0), Vector3(0, 0.45, 0))
 	arrow = Look.node(world); Look.add(arrow, Look.cyl(0.3, 0.0, 0.7, 3), Look.mat("ff7a1e", 1.0), Vector3(0, 0.12, 1.3), Vector3(PI / 2, 0, 0), Vector3(1, 1, 0.25))
@@ -302,7 +303,7 @@ func put(a):
 		p.got[it.kind] = p.got.get(it.kind, 0) + 1
 		a.hold = null; items.erase(it); it.node.queue_free(); burst(p.pos + Vector3(0, 1.5, 0), "ffd34d", 16); sfx.play("home")
 		if p.name == "smelter": p.queue += 1
-		if p.name == "tower" and p.got.metal >= p.want.metal: say("The tower is up!"); burst(p.pos + Vector3(0, 4, 0), "7ff3ff", 40)
+		if p.name == "radar" and p.got.metal >= p.want.metal: say("The radar is up! Now the map works. Press M."); burst(p.pos + Vector3(0, 4, 0), "7ff3ff", 40)
 		goals_check()
 	else: let_go(a, 0.9)
 	return ""
@@ -346,9 +347,10 @@ func goal_at(g):
 	match g.t:
 		"wake": return [1 if pip.on else 0, 1]
 		"ship": return [place("ship").got.get(g.item, 0), g.n]
-		"build": return [place("tower").got.get("metal", 0), g.n]
+		"build": return [place("radar").got.get("metal", 0), g.n]
 	return [0, 1]
 func goals_check():
+	idle = 0.0; guide = 0.0
 	if won or M.get("free"): return
 	for g in M.goals:
 		var a = goal_at(g)
@@ -357,6 +359,22 @@ func goals_check():
 	sfx.play("win"); say("You did it! Go to the ship and press E to blast off.")
 func say(t): if ui: ui.toast(t)
 func bubble_say(t, s = 3.5): pip.label.text = t; said = s
+# the arrow helps less as you get better: always, then only when stuck, then only if you ask
+func guided(): return won or mi < 2 or guide > 0 or (mi == 2 and idle > 60)
+
+# ---------- radar ----------
+func radar_on():   # early planets are in reach of the ship's own radar, later ones need one built
+	if mi < 3: return true
+	var p = place("radar"); return p != null and p.built >= 1.0
+func radar_at(): return Vector3.ZERO if mi < 3 else place("radar").pos
+func radar_range(): return 26.0 if mi < 3 else 48.0
+func _radar(dt):
+	if not radar_on(): return
+	var a = sweep; sweep = fmod(sweep + dt * 2.4, TAU); var c = radar_at()
+	if mi >= 3: place("radar").node.get_node("build/spin").rotation.y = -sweep
+	for o in items + bugs:   # the beam has to pass over something before it shows up
+		var d = Vector2(o.pos.x - c.x, o.pos.z - c.z)
+		if d.length() < radar_range() and fposmod(atan2(d.x, -d.y) - a, TAU) <= dt * 2.4 + 0.001: o.seen = o.pos
 func hint_target():
 	if won: return place("ship").pos + Vector3(0, 7, 0)
 	if M.get("free"): return null
@@ -395,10 +413,13 @@ func _begin(s):
 			act.path = []; act.stuck = 0.0
 			var to = null; var r = 0.0
 			if s.what == "me": to = me.pos; r = 0.8
+			elif s.what == "spot":
+				var c = _cell(Vector3(s.x - 40, 0, 40 - s.y)); to = Vector3(c.x, 0, c.y)
+				if flat(to, Vector3(s.x - 40, 0, 40 - s.y)) > 4 or (route(to, 0).is_empty() and flat(to, pip.pos) > 1.5): return stop_pip("I can't drive to %d %d." % [s.x, s.y])
 			elif s.what == "bug":
 				var b = near_bug(pip, 99.0)
 				if b: to = b.pos; r = 1.5
-			elif s.what in ["ship","smelter","tower"]:
+			elif s.what in ["ship","smelter","radar"]:
 				var p = place(s.what)
 				if p: to = p.pos; r = p.r
 			else:
@@ -558,7 +579,7 @@ func sim(dt):
 				p.t = 0.0; p.queue -= 1; p.node.scale = Vector3.ONE; p.out += 1
 				var a = 0.2 + p.out * 0.7; var q = p.pos + Vector3(sin(a), 0, cos(a)) * 3.3
 				_item("metal", Vector3(q.x, ground(q.x, q.z), q.z)); burst(q + Vector3(0, 0.6, 0), "ff9a3a", 12); sfx.play("grab")
-		if p.name == "tower":
+		if p.name == "radar":
 			p.built = move_toward(p.built, float(p.got.get("metal", 0)) / p.want.metal, dt * 0.5); p.node.get_node("build").scale.y = max(0.02, p.built)
 	for it in items:
 		if it.by == null: it.node.rotation.y += dt * 0.8
@@ -566,7 +587,9 @@ func sim(dt):
 		q.t -= dt; q.v.y -= 9 * dt; q.n.position += q.v * dt; q.n.scale = Vector3.ONE * max(0.01, q.t)
 		if q.t <= 0: q.n.queue_free()
 	bits = bits.filter(func(q): return q.t > 0)
-	aim = hint_target()
+	guide -= dt; idle += dt
+	aim = hint_target() if guided() else null
+	_radar(dt)
 	mark.visible = aim != null; arrow.visible = aim != null and flat(aim, who.pos) > 4
 	if aim != null:
 		mark.position = aim + Vector3(0, 0.25 + sin(clock * 4) * 0.2, 0); mark.rotation.y = clock * 2; mark.rotation.x = 0
@@ -666,6 +689,7 @@ func _unhandled_input(e):
 			KEY_F: if who.kind == "me" and me.dizzy <= 0: blow(me)
 			KEY_P: if pip: ui.open_code()
 			KEY_TAB: swap()
+			KEY_M: ui.big_map(true)
 func swap():
 	if pip and pip.on: who = pip if who.kind == "me" else me; say("You are driving Pip. Press Tab to swap back." if who.kind == "pip" else "You are the astronaut again.")
 	elif pip: say("Pip is asleep. Find the battery first.")

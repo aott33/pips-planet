@@ -1,6 +1,8 @@
 extends CanvasLayer
 const Data = preload("res://missions.gd")
 const Lang = preload("res://lang.gd")
+const Map = preload("res://map.gd")
+var mini_map; var big; var big_m; var big_t
 const INK = Color("ece7d8"); const DARK = Color("171a19"); const LINE = Color("6b531f"); const PLATE = Color("23282a"); const TEAL = Color("5b6467"); const RED = Color("b2432a"); const SAND = Color("c3bca8"); const SUN = Color("d9a441")
 var g; var root; var coding = false; var paused = false
 var f1; var f2; var fb; var th
@@ -55,17 +57,22 @@ func _hud():
 	msg = panel(root, Color(0.1, 0.12, 0.12, 0.92), 16, 22, 10); label(msg, "", 22, INK, fb); place(msg, Control.PRESET_CENTER_TOP, Vector2(0, 108)); msg.visible = false
 	mini = panel(root, Color(0.1, 0.12, 0.12, 0.88), 16, 14, 10); place(mini, Control.PRESET_TOP_RIGHT, Vector2(-16, 16)); var v = vb(mini, 6); label(v, "Pip is working", 20, INK, f2); mini_l = RichTextLabel.new(); mini_l.bbcode_enabled = true; mini_l.fit_content = true; mini_l.autowrap_mode = TextServer.AUTOWRAP_OFF; mini_l.scroll_active = false; mini_l.custom_minimum_size.x = 220; v.add_child(mini_l); btn(v, "Stop Pip", func(): g.stop_pip("OK, I stopped."), RED, Color.WHITE)
 	mini.visible = false
+	mini_map = Map.new(); mini_map.g = g; mini_map.f = f2; root.add_child(mini_map); mini_map.position = Vector2(12, 58); mini_map.size = Vector2(176, 176); mini_map.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	big = panel(root, PLATE, 16, 16, 12); var bv = vb(big, 8); var bh = hb(bv, 12); var bl = label(bh, "Map", 26, INK, f2); bl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; btn(bh, "Close", func(): big_map(false), null, DARK, 18)
+	big_m = Map.new(); big_m.g = g; big_m.f = f2; big_m.big = true; big_m.custom_minimum_size = Vector2(560, 560); bv.add_child(big_m); big_m.said = _picked; big_t = label(bv, "", 19, INK, fb); big.visible = false
 	talk = panel(root, Color(0.1, 0.12, 0.12, 0.9), 16, 14, 6); label(talk, "", 20, INK, fb); talk.visible = false
-func hud(b): for n in [top, use_box, keys, jet]: n.visible = b
+func hud(b):
+	for n in [top, use_box, keys, jet]: n.visible = b
 func refresh():   # new mission loaded
 	if not ed: return
-	hinted = 0; ed.text = g.save.code.get(str(g.mi), ""); ed.clear_undo_history(); err.text = ""
+	mini_map.paint(); big_m.land = mini_map.land; big_m.pick = null
+	hinted = 0; ed.text = g.save.code.get(str(g.mi), g.M.get("start", "")); ed.clear_undo_history(); err.text = ""
 	for c in words.get_children(): c.queue_free()
 	for w in g.M.get("words", "").split(",", false):
 		btn(words, w, add_word.bind(w), Color("d39a83") if w in ["repeat","until","if","else","when","teach"] else Color("a9bcbc"))
 	var things = ["ship"]
 	for k in g.M.items: if k != "battery" and not k in things: things.push_front(k)
-	for k in ["smelter", "tower"]: if g.M.has(k): things.append(k)
+	for k in ["smelter", "radar"]: if g.M.has(k): things.append(k)
 	if g.M.has("bugs"): things.append("bug")
 	if g.M.has("words"): for w in things: btn(words, w, add_thing.bind(w), Color("d8bd74"))
 	var row = keys.get_child(0)
@@ -77,11 +84,16 @@ func controls():
 	var l = [["Arrow keys", "Walk"], ["Space", "Fly"], ["E", "Use"]]
 	if g.pip: l += [["P", "Tell Pip"], ["Tab", "Drive Pip"]]
 	if g.M.has("bugs"): l.append(["F", "Bubble"])
+	l.append(["M", "Map"])
 	return l
 var last = []
 func tick():
 	if msg_t > 0: msg_t -= get_process_delta_time(); msg.visible = msg_t > 0 and not coding
 	else: msg.visible = false
+	mini_map.visible = g.playing and g.flying < 0 and card == null and not big.visible
+	if card or not g.playing or g.flying >= 0: big.visible = false
+	if mini_map.visible: mini_map.queue_redraw()
+	if big.visible: big_m.queue_redraw()
 	var tx = g.pip.label.text if g.pip and g.playing and g.flying < 0 and card == null else ""
 	var at = g.pip.pos + Vector3(0, 2.0, 0) if tx != "" else Vector3.ZERO
 	talk.visible = tx != "" and not g.cam.is_position_behind(at)
@@ -93,6 +105,7 @@ func tick():
 	var p = g.prompt(); use_box.visible = p != "" and not coding and card == null; use_l.text = p; jet.value = g.fuel; jet.visible = g.fuel < 0.99
 	keys.visible = not coding and card == null; top.visible = keys.visible
 	var s = g.M.goals.map(g.goal_at)
+	if s != last and msg_t > 3.8: last = s   # something more important was just said
 	if s != last:   # the list lives on the F1 page, so say how it is going when something changes
 		if not g.won:
 			for i in range(s.size()):
@@ -107,8 +120,17 @@ func tick():
 		if mini_l.text != out: mini_l.text = out
 	if coding: _mark(g.line if g.running else -1, LINE)
 func toast(t): msg.get_child(0).text = t; msg.reset_size(); place(msg, Control.PRESET_CENTER_TOP, Vector2(0, 108)); msg_t = 4.0; msg.visible = true
-func busy(): return coding or card != null
+func busy(): return coding or card != null or big.visible
 func ran(): if ed: _mark(-1, LINE)
+
+# ---------- map ----------
+func big_map(on):
+	big.visible = on and g.playing and card == null
+	if not big.visible: return
+	big_m.pick = null; _picked(null); big.reset_size(); big.position = Vector2(max(8, (root.size.x - (510 if coding else 0) - big.size.x) / 2), (root.size.y - big.size.y) / 2)
+func _picked(b):
+	if b == null: big_t.text = "Click something on the map to see where it is." if g.radar_on() else "This map needs a working radar."; return
+	var c = Map.coord(b.p); big_t.text = "%s is at  %d %d" % [Map.CALL[b.k], c.x, c.y] + ("        Pip:  go to %d %d" % [c.x, c.y] if g.pip and b.k != "pip" else "")
 
 # ---------- big cards ----------
 func close(): if card: card.queue_free(); card = null; paused = false
@@ -128,9 +150,10 @@ func mission():   # F1
 			var b = panel(h, Color("3f7a45") if d else SAND, 8, 10, 2); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; label(b, "Done" if d else "%d/%d" % [a[0], a[1]], 18, Color.WHITE if d else DARK, fb); label(h, x.text, 22, INK, fb)
 	if g.M.has("new"): label(panel(v, SAND, 16, 20, 12), g.M.new, 20, DARK, null, true).custom_minimum_size.x = 600
 	var ct = HFlowContainer.new(); ct.add_theme_constant_override("h_separation", 24); ct.add_theme_constant_override("v_separation", 8); v.add_child(ct); ct.custom_minimum_size.x = 640
-	for k in controls(): var kh = hb(ct, 8); cap(kh, k[0], 17); label(kh, {"Use":"Pick up, put down, get in","Tell Pip":"Tell Pip what to do","Drive Pip":"Drive Pip yourself","Bubble":"Blow a bubble"}.get(k[1], k[1]), 19)
+	for k in controls(): var kh = hb(ct, 8); cap(kh, k[0], 17); label(kh, {"Use":"Pick up, put down, get in","Tell Pip":"Tell Pip what to do","Drive Pip":"Drive Pip yourself","Bubble":"Blow a bubble","Map":"Open the big map"}.get(k[1], k[1]), 19)
 	var hint = label(v, "Hint: " + g.M.tip, 20, SUN, null, true); hint.custom_minimum_size.x = 640; hint.visible = false
 	var r = hb(v, 10); btn(r, "Let's go!", close, RED, Color.WHITE, 26).grab_focus(); btn(r, "Hint", func(): hint.visible = true)
+	if g.mi > 1 and not g.M.get("free"): btn(r, "Show me", func(): g.guide = 20.0; close(); toast("Follow the arrow. It will not stay long!"))
 	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH) and not DisplayServer.tts_get_voices().is_empty(): btn(r, "Read it to me", func(): DisplayServer.tts_stop(); DisplayServer.tts_speak(g.M.story + " " + g.M.get("new", ""), DisplayServer.tts_get_voices_for_language("en")[0] if DisplayServer.tts_get_voices_for_language("en").size() else DisplayServer.tts_get_voices()[0].id))
 	btn(r, "Start again", func(): close(); g.load_mission(g.mi); mission())
 	btn(r, "All missions", title)
@@ -168,16 +191,24 @@ func _code():
 func open_code():
 	if not g.pip.on: toast("Pip is asleep. Find the battery first."); return
 	if g.running: g.stop_pip()
-	coding = true; code_p.visible = true; hud(false); g.who = g.pip; ed.grab_focus(); ed.set_caret_line(ed.get_line_count() - 1); ed.set_caret_column(99)
+	coding = true; code_p.visible = true; hud(false); g.who = g.pip; ed.grab_focus(); ed.set_caret_line(ed.get_line_count() - 1); ed.set_caret_column(99); _gap()
 func close_code(): coding = false; code_p.visible = false; g.who = g.me; hud(true); g.store(); ed.release_focus()
 func run():
 	if ed.text.strip_edges() == "": err.text = "Add some words first."; return
 	if g.run_pip(ed.text): close_code()
 	else: g.sfx.play("oops"); err.text = "Line %d: %s" % [g.lang.err_line + 1, g.lang.err]; _mark(g.lang.err_line, Color("7a2c1e"))
+# help fades: easy missions can show the answer, the middle one an outline, hard ones only a nudge
 func helpme():
 	hinted += 1
 	if hinted == 1: err.text = g.M.tip
-	else: ed.select_all(); ed.insert_text_at_caret(g.M.answer); err.text = "Here is one way. Read it first, then press Go!"
+	elif g.mi < 3 or g.M.get("free"): _fill(g.M.answer); err.text = "Here is one way. Read it first, then press Go!"
+	elif g.M.has("outline"): _fill(g.M.outline); err.text = "Here is the shape of it. You fill in the gaps."; _gap()
+	else: err.text = g.M.nudge if hinted % 2 == 0 else g.M.tip
+func _fill(t): ed.select_all(); ed.insert_text_at_caret(t)
+func _gap():   # select the first gap, so typing or tapping fills it
+	for i in range(ed.get_line_count()):
+		var k = ed.get_line(i).find("____")
+		if k >= 0: ed.select(i, k, i, k + 4); ed.grab_focus(); return
 func _mark(l, c): for i in range(ed.get_line_count()): ed.set_line_background_color(i, c if i == l else Color(0, 0, 0, 0))
 func del_line():
 	var l = ed.get_caret_line()
@@ -194,21 +225,24 @@ func add_word(w):
 	s = OPENS.get(w, {"go to":"go to crystal","go":"go 1","back":"back 1","say":"say hello","wait":"wait 1"}.get(w, w))
 	if w == "until" and not g.M.items.has("crystal"): s = "until no ore"
 	if w == "go to" and not g.M.items.has("crystal"): s = "go to ore"
+	if g.mi > 2 and not g.M.get("free"): s = {"go to":"go to ____","until":"until ____","if":"if ____","when":"when ____","repeat":"repeat ____","teach":"teach ____"}.get(w, s)
+	elif w == "repeat": s = "repeat ____" if g.mi == 2 else s
 	ed.begin_complex_operation()
-	ed.select(l, 0, l, t.length()); var at = l + (0 if t.strip_edges() == "" else 1)
+	var gap = t.strip_edges() == "____"
+	ed.select(l, 0, l, t.length()); var at = l + (0 if t.strip_edges() == "" or gap else 1)
 	var body = ("" if at == l else t + "\n") + ind + s
 	if OPENS.has(w): body += "\n" + ind + "  \n" + ind + "end"
 	if w == "else": body += "\n" + ind + "  "
 	ed.insert_text_at_caret(body); ed.end_complex_operation()
 	at += 1 if OPENS.has(w) or w == "else" else 0
-	ed.set_caret_line(at); ed.set_caret_column(ed.get_line(at).length()); ed.grab_focus(); ed.text_changed.emit()
+	ed.set_caret_line(at); ed.set_caret_column(ed.get_line(at).length()); ed.grab_focus(); ed.text_changed.emit(); if "____" in s or gap: _gap()
 func add_thing(w):   # swaps the thing on this line, or the nearest line above that has one
 	var re = RegEx.create_from_string("^(\\s*(?:go to|until(?: no)?|if(?: no)?|when))\\s.*"); var l = ed.get_caret_line()
 	while l >= 0 and not re.search(ed.get_line(l) + " "): l -= 1
 	if l < 0: err.text = "Add go to first, then pick %s." % w; return
 	var m = re.search(ed.get_line(l) + " "); ed.begin_complex_operation(); ed.set_line(l, m.get_string(1) + " " + w); ed.end_complex_operation()
 	if l == ed.get_caret_line(): ed.set_caret_column(99)
-	ed.grab_focus(); ed.text_changed.emit()
+	ed.deselect(); ed.grab_focus(); ed.text_changed.emit(); _gap()
 func _ed_key(e):
 	if e is InputEventKey and e.pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER] and not e.ctrl_pressed:
 		var t = ed.get_line(ed.get_caret_line()); var first = t.strip_edges().get_slice(" ", 0)
@@ -221,8 +255,10 @@ func _input(e):
 		else: mission()
 	elif e.keycode == KEY_ESCAPE and g.playing and g.flying < 0:
 		if card: close()
+		elif big.visible: big_map(false)
 		elif coding: close_code()
 		else: mission()
+	elif big.visible and not coding and e.physical_keycode == KEY_M: big_map(false)
 	elif coding and e.keycode == KEY_ENTER and e.ctrl_pressed: run()
 	else: return
 	get_viewport().set_input_as_handled()

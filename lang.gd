@@ -1,10 +1,10 @@
 extends RefCounted
 # Pip's language. parse() turns text into steps, then next() hands out one step at a time.
-const THINGS = ["crystal","ore","metal","battery","part","ship","smelter","tower","me","bug"]
-const CHECKS = ["bug","crystal","ore","metal","part","holding","ship","smelter","tower","me"]
+const THINGS = ["crystal","ore","metal","battery","part","ship","smelter","radar","me","bug"]
+const CHECKS = ["bug","crystal","ore","metal","part","holding","ship","smelter","radar","me"]
 const WORDS = ["go","back","left","right","grab","drop","bubble","say","wait","repeat","until","if","else","when","teach","end"]
 const SAME = {"forward":"go","move":"go","walk":"go","drive":"go","backward":"back","take":"grab","get":"grab","pick":"grab","put":"drop","zap":"bubble","forever":"repeat","loop":"repeat","otherwise":"else","whenever":"when"}
-const THING_SAME = {"crystals":"crystal","ores":"ore","metals":"metal","parts":"part","bugs":"bug","spider":"bug","spiders":"bug","home":"ship","rocket":"ship","radio":"tower","astronaut":"me"}
+const THING_SAME = {"crystals":"crystal","ores":"ore","metals":"metal","parts":"part","bugs":"bug","spider":"bug","spiders":"bug","home":"ship","rocket":"ship","radio":"radar","tower":"radar","astronaut":"me"}
 const NUMS = ["zero","one","two","three","four","five","six","seven","eight","nine","ten"]
 
 var err = ""
@@ -64,10 +64,15 @@ func parse(src: String) -> bool:
 	var open = []
 	for line in range(rows.size()):
 		var t = toks[line]
+		if "__" in rows[line]: return _fail("Fill in the gap here.", line)
 		while not t.is_empty():
 			var w = t.pop_front()
 			if not taught.has(w) and SAME.has(w): w = SAME[w]
 			if w == "turn" and not t.is_empty() and t[0] in ["left","right"]: w = t.pop_front()
+			if w == "go" and t.size() > 1 and t[0] == "to" and t[1].is_valid_int():
+				if t.size() < 3 or not t[2].is_valid_int(): return _fail("Pip needs two numbers, like go to 40 50.", line)
+				if int(t[1]) > 80 or int(t[2]) > 80: return _fail("The map only goes up to 80.", line)
+				cur.append({"op":"goto","what":"spot","x":int(t[1]),"y":int(t[2]),"line":line}); t = t.slice(3); continue
 			var th = _thing(t) if w == "go" else ""
 			if w == "go" and th != "":
 				if th.begins_with("?"):

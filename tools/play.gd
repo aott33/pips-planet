@@ -33,6 +33,9 @@ func fetch(kind, pl, r):
 	g.use(); return "ok"
 func go():
 	g.playing = true; var bad = 0
+	for i in range(7):   # every button help text must work, or say there is a gap
+		var m = load("res://missions.gd").LIST[i]
+		for k in ["start", "outline"]: if m.has(k) and (g.lang.parse(m[k]) or g.lang.err != "Fill in the gap here."): bad += 1; print("BAD ", k, i)
 	for i in range(6):
 		g.load_mission(i); g.ui.hud(true); var log = []; var t0 = g.clock
 		for m in g.M.goals:
@@ -45,17 +48,17 @@ func go():
 				while g.running and n < 400:
 					run(1); n += 1
 				log.append("pip %ds: %s" % [n, g.pip.label.text])
-		if g.M.has("tower"):
+		if g.M.has("radar"):
 			for k in range(6): 
 				if g.won: break
-				run(3); log.append(fetch("metal", "tower", 2.8))
+				run(3); log.append(fetch("metal", "radar", 2.8))
 		var w = g.won
 		if w: walk(Vector3(3.5, g.ground(3.5, 4), 4), 1.0); g.use(); 
 		print(i + 1, " ", g.M.n, " WON=", w, " LIFT=", g.flying >= 0, " ", int(g.clock - t0), "s ", log)
 		if not w or g.flying < 0: bad += 1
 		run(6); g.playing = true
 	var L = g.lang; g.load_mission(4)
-	for s in ["goo to crystal", "go to cristal", "repeat 3\ngrab", "end", "when bug\nbubble\nend", "go to", "if bugg\nend", "teach go\nend", "teach a\na\nend\na", "Go To The Crystals", "repeat\nend"]:
+	for s in ["goo to crystal", "go to cristal", "repeat 3\ngrab", "end", "when bug\nbubble\nend", "go to", "if bugg\nend", "teach go\nend", "teach a\na\nend\na", "Go To The Crystals", "go to 50 45\nsay hi", "go to 40", "go to 99 5", "go to 2 2", "go to ____", "repeat ____\nend", "when spider\nbubble\nend", "go to tower", "repeat\nend"]:
 		var ok = g.run_pip(s); if ok: run(1.0)
 		print("%-24s" % s.replace("\n", "/"), " -> ", "ok " + g.pip.label.text if ok else L.err)
 	g.stop_pip(); print("FAILED ", bad); quit()

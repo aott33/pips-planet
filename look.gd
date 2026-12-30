@@ -160,7 +160,7 @@ static func tower(p):
 		for k in range(4):
 			var s = Vector3(cos(k * PI / 2 + PI / 4), 0, sin(k * PI / 2 + PI / 4)); var t = Vector3(cos(k * PI / 2 + PI * 0.75), 0, sin(k * PI / 2 + PI * 0.75))
 			beam(b, s * r0 + Vector3(0, y, 0), s * r1 + Vector3(0, y + 1.25, 0), 0.055, m); beam(b, s * r0 + Vector3(0, y, 0), t * r1 + Vector3(0, y + 1.25, 0), 0.03, m); beam(b, s * r1 + Vector3(0, y + 1.25, 0), t * r1 + Vector3(0, y + 1.25, 0), 0.035, m)
-	beam(b, Vector3(0, 6.2, 0), Vector3(0, 7.8, 0), 0.04, wh); add(b, ball(0.1, 6), mat("ff4a2e", 2.5), Vector3(0, 7.85, 0)); add(b, facet(cyl(0.1, 0.85, 0.3, 10)), panel("cfcdc4", 1.0), Vector3(0, 6.0, 0.45), Vector3(PI / 2 - 0.3, 0, 0)); add(b, facet(cyl(0.05, 0.4, 0.15, 8)), panel("cfcdc4", 1.0), Vector3(-0.35, 5.2, -0.2), Vector3(PI / 2, -1.9, 0))
+	beam(b, Vector3(0, 6.2, 0), Vector3(0, 7.8, 0), 0.04, wh); add(b, ball(0.1, 6), mat("ff4a2e", 2.5), Vector3(0, 7.85, 0)); var sp = node(b, Vector3(0, 6.35, 0), "spin"); add(sp, facet(cyl(0.12, 0.95, 0.35, 10)), panel("cfcdc4", 1.0), Vector3(0, 0, -0.5), Vector3(-PI / 2 + 0.15, 0, 0)); add(sp, box(0.3, 0.3, 0.4), dark()); add(b, facet(cyl(0.05, 0.4, 0.15, 8)), panel("cfcdc4", 1.0), Vector3(-0.35, 5.2, -0.2), Vector3(PI / 2, -1.9, 0))
 	return n
 # silly spiders: round, fuzzy, googly eyed, in odd socks and shoes
 static func bug(p, k = 0):
