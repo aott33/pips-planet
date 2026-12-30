@@ -11,19 +11,20 @@ const NAMES = {"crystal":"hot crystal","ore":"ore","metal":"metal","battery":"ba
 var ui; var sfx; var cam; var sun; var env; var world; var ball
 var mi = 0; var M = {}; var pal = {}; var noise = FastNoiseLite.new()
 var me = {}; var pip = {}; var who
-var items = []; var places = []; var bugs = []; var solids = []; var bits = []; var plants = []
-var sweep = 0.0; var guide = 0.0; var idle = 0.0   # radar beam angle, seconds of arrow left, seconds since the last bit of progress
+var items = []; var places = []; var bugs = []; var solids = []; var puff_mesh = Look.ball(0.5, 7); var bits = []; var plants = []
+var sweep = 0.0; var guide = 0.0; var idle = 0.0; var active = false; var orbit = 2.4; var shot = {}   # active: a mission is under way, so the menu can go back to it. radar beam angle, seconds of arrow left, seconds since the last bit of progress
 var inp = {"move":Vector2.ZERO,"jet":false}; var manual = false   # manual: tests feed inp themselves
 var fuel = 1.0; var yaw = 0.0; var pitch = 0.32; var zoom = 9.0; var clock = 0.0
 var lang = Lang.new(); var running = false; var act = null; var cool = 0.0; var line = -1; var said = 0.0
 var grid; var won = false; var flying = -1.0; var playing = false; var mark; var arrow; var aim = null
-var save = {"open":0,"done":{},"code":{},"sound":true,"pixels":true}; var saving = true; var post
+var save = {"open":0,"done":{},"code":{},"sound":true,"pixels":true,"full":true}; var saving = true; var post
 
 func _ready():
 	lang.check = check
 	if FileAccess.file_exists("user://save.json"):
 		var j = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 		if j is Dictionary: save.merge(j, true)
+	if not save.full: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	sfx = Sfx.new(); add_child(sfx); sfx.on = save.sound
 	cam = Camera3D.new(); cam.fov = 52; cam.far = 700; add_child(cam)
 	sun = DirectionalLight3D.new(); sun.rotation = Vector3(-0.85, 0.7, 0); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60; sun.light_energy = 0.72; add_child(sun)
@@ -628,40 +629,60 @@ func _silly(b, sp):   # waddle, flap the legs and roll the googly eyes
 		n.get_node("eye%d" % s).get_node("pupil").rotation = Vector3(sin(t * 0.7 + s) * 0.35, cos(t * 0.5 + s * 1.3) * 0.45, 0)
 
 func lift_off():
-	flying = 0.0; stop_pip(); me.node.visible = false; mark.visible = false; arrow.visible = false; sfx.play("wake")
+	flying = 0.0; stop_pip(); who = me; me.node.visible = false; mark.visible = false; arrow.visible = false; sfx.play("wake")
 	if pip: pip.node.visible = false
+	for q in bits: q.n.queue_free()
+	bits = []
+	# a camera on the ground that watches the ship go up
+	var a = yaw; var best = a; var bd = -1.0
+	for k in range(12):   # pick a clear spot close to where you were looking from
+		var t = yaw + [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6][k] * 0.26; var c = Vector2(-sin(t), -cos(t)) * 15.0; var clear = 9.0
+		for s in solids: if Vector2(c.x - s.x, c.y - s.z).length() - s.r < clear and s.top > ground(c.x, c.y) + 1.2 and s.r < 2.2: clear = Vector2(c.x - s.x, c.y - s.z).length() - s.r
+		if clear > 2.0: best = t; break
+		if clear > bd: bd = clear; best = t
+	var p = Vector3(-sin(best) * 15, 0, -cos(best) * 15); p.y = max(ground(p.x, p.z), 0.3) + 1.7
+	shot = {"from":cam.position, "to":p, "look":cam.position - cam.basis.z * 8.0}
 	if ui: ui.hud(false)
+func _rise(): return 1.7 * pow(max(0.0, flying - 1.9), 2.5)   # height only depends on time, so it is smooth on any computer
 func _fly(dt):
 	flying += dt
-	var h = place("ship").node.get_node("hull"); h.get_node("flame").visible = flying > 0.6; h.get_node("flame").scale.y = randf_range(0.8, 1.3); sfx.thrust(flying > 0.6)
-	if flying < 1.4: h.position.x = randf_range(-0.04, 0.04)
-	else: h.position.y += pow(flying - 1.4, 1.6) * dt * 7
-	if flying > 0.6 and randf() < 0.6: burst(place("ship").pos + Vector3(randf_range(-1, 1), 0.3 + h.position.y, randf_range(-1, 1)), "fff0d8", 2, 0.8)
+	var h = place("ship").node.get_node("hull"); var up = _rise(); h.position = Vector3(0, up, 0)
+	var burn = clamp((flying - 0.9) / 0.9, 0, 1); var fl = h.get_node("flame"); fl.visible = burn > 0; sfx.thrust(burn > 0)
+	var k = max(0.05, burn * (1.0 + 0.1 * sin(flying * 47) + 0.07 * sin(flying * 83))); fl.scale = Vector3(1, k, 1); fl.position.y = 0.6 - 1.3 * k
+	var puffs = 0 if burn <= 0 else (3 if up < 6 else 1)
+	for i in puffs:
+		var a = randf() * TAU; var low = up < 6; var o = place("ship").pos + (Vector3(cos(a) * 0.8, 0.25, sin(a) * 0.8) if low else Vector3(cos(a) * 0.3, up - 1.5, sin(a) * 0.3))
+		var n = Look.add(world, puff_mesh, Look.mat(Color(0.86, 0.83, 0.78, 0.5), 0.1), o); bits.append({"n":n, "v":Vector3(cos(a), 0.12, sin(a)) * randf_range(3, 7) * burn if low else Vector3(cos(a) * 0.6, -3, sin(a) * 0.6), "t":1.5, "s":randf_range(0.7, 1.3)})
 	for q in bits:
-		q.t -= dt; q.n.position += q.v * dt; q.n.scale = Vector3.ONE * max(0.01, q.t * 3)
+		q.t -= dt; q.v *= 1.0 - dt * 1.4; q.n.position += q.v * dt; q.n.scale = Vector3.ONE * max(0.01, q.s * (2.2 - q.t) * smoothstep(0.0, 0.7, q.t))
 		if q.t <= 0: q.n.queue_free()
 	bits = bits.filter(func(q): return q.t > 0)
-	if flying > 4.6:
-		sfx.thrust(false); flying = -1.0; playing = false
-		if ui: ui.finished()
+	if ui: ui.dim(smoothstep(4.9, 5.8, flying))
+	if flying > 5.9: _landed()
+func _landed():
+	sfx.thrust(false); flying = -1.0; playing = false; active = false
+	if ui: ui.finished()
+func _launch_cam():
+	var k = smoothstep(0.0, 1.5, flying); var up = _rise(); var shake = 0.05 * clamp(flying - 0.9, 0, 1) * exp(-up * 0.08)
+	cam.position = shot.from.lerp(shot.to, k) + Vector3(sin(flying * 39), sin(flying * 51), 0) * shake
+	cam.look_at(shot.look.lerp(place("ship").pos + Vector3(0, 3.4 + up, 0), k)); cam.h_offset = 0; cam.v_offset = 0
 
 # ---------- camera and keys ----------
 func _cam(dt, snap = false):
-	var a = who; var up = 1.5; var p = a.pos
-	if flying >= 0: p = place("ship").node.get_node("hull").global_position; up = 3.0; zoom = lerp(zoom, 15.0, dt)
-	elif not playing: yaw += dt * 0.12; p = Vector3(0, 1, 0); up = 2.0
+	if flying >= 0: return _launch_cam()
+	var p = who.pos; var up = 1.5; var ya = yaw; var pi2 = pitch; var z = zoom
+	if not playing: orbit += dt * 0.1; ya = orbit; p = Vector3(0, 1, 0); up = 2.9; pi2 = 0.16; z = 27.0; snap = true   # the camera feed on the menu
 	var t = p + Vector3(0, up, 0)
-	var z = zoom if playing or flying >= 0 else 17.0
-	var o = Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)) * z
-	var c = t + o; c.y = max(c.y, ground(c.x, c.z) + 0.8)
+	var c = t + Vector3(-sin(ya) * cos(pi2), sin(pi2), -cos(ya) * cos(pi2)) * z; c.y = max(c.y, ground(c.x, c.z) + 0.8)
 	var k = 1.0 if snap else 1 - exp(-dt * 9)
 	cam.position = cam.position.lerp(c, k)
-	cam.look_at(cam.position.lerp(t, 1.0) if cam.position.distance_to(t) > 0.1 else t + Vector3.FORWARD)
+	cam.look_at(t if cam.position.distance_to(t) > 0.1 else t + Vector3.FORWARD)
 	for n in plants:   # hide plants that block the view
 		var ab = Vector2(t.x - cam.position.x, t.z - cam.position.z); var an = Vector2(n.position.x - cam.position.x, n.position.z - cam.position.z)
 		var f = clamp(an.dot(ab) / max(ab.length_squared(), 0.01), 0.0, 1.0)
 		n.visible = f > 0.8 or an.distance_to(ab * f) > 1.7 * n.scale.x
-	cam.h_offset = lerp(cam.h_offset, 2.6 if ui and ui.coding else 0.0, k)
+	var off = ui.feed_offset(z) if ui and not playing else Vector2.ZERO
+	cam.h_offset = off.x if not playing else lerp(cam.h_offset, 2.6 if ui and ui.coding else 0.0, k); cam.v_offset = off.y
 func _process(dt):
 	dt = min(dt, 0.05)
 	if not manual: _keys()
@@ -678,12 +699,13 @@ func _keys():
 	inp.move = Vector2(_k([KEY_D, KEY_RIGHT]) - _k([KEY_A, KEY_LEFT]), _k([KEY_W, KEY_UP]) - _k([KEY_S, KEY_DOWN]))
 	inp.jet = _k([KEY_SPACE]) > 0
 func _unhandled_input(e):
+	if not playing: return
 	if e is InputEventMouseMotion and e.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_LEFT):
 		yaw -= e.relative.x * 0.006; pitch = clamp(pitch + e.relative.y * 0.004, 0.08, 1.2)
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: zoom = max(5, zoom - 1)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom = min(20, zoom + 1)
-	if e is InputEventKey and e.pressed and not e.echo and playing and not ui.busy():
+	if e is InputEventKey and e.pressed and not e.echo and playing and flying < 0 and not ui.busy():
 		match e.physical_keycode:
 			KEY_E, KEY_ENTER: use()
 			KEY_F: if who.kind == "me" and me.dizzy <= 0: blow(me)

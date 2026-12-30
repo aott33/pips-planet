@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dbyni5jg551db"
-path="res://.godot/imported/chakra-petch-latin-700-normal.woff2-558a85190f02a5a5e708b1c02c89b8d0.fontdata"
+uid="uid://dtpklh6lirg8p"
+path="res://.godot/imported/ibm-plex-mono-latin-700-normal.woff2-16b7f8332ddd1c068fec0941622a987f.fontdata"
 
 [deps]
 
-source_file="res://fonts/chakra-petch-latin-700-normal.woff2"
-dest_files=["res://.godot/imported/chakra-petch-latin-700-normal.woff2-558a85190f02a5a5e708b1c02c89b8d0.fontdata"]
+source_file="res://fonts/ibm-plex-mono-latin-700-normal.woff2"
+dest_files=["res://.godot/imported/ibm-plex-mono-latin-700-normal.woff2-16b7f8332ddd1c068fec0941622a987f.fontdata"]
 
 [params]
 

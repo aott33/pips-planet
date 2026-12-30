@@ -37,7 +37,8 @@ cd PipsPlanet
 | Tab | drive Pip yourself |
 | F | blow a bubble |
 | Right-drag, wheel | look around, zoom |
-| F11 | full screen |
+| Esc | main menu, and back |
+| F11 | full screen or window |
 
 Install `speech-dispatcher` to get a "Read it to me" button on the F1 page.
 
@@ -68,4 +69,4 @@ godot --headless --path . -s tools/play.gd
 
 ## Credits
 
-Fonts: Andika and Chakra Petch (SIL Open Font License, see `fonts/`). Made with [Godot Engine](https://godotengine.org/license) (MIT).
+Fonts: VT323 and IBM Plex Mono (SIL Open Font License, see `fonts/`). Made with [Godot Engine](https://godotengine.org/license) (MIT).

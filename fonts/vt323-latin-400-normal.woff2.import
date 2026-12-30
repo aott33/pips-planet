@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cgqsc28elfj1o"
-path="res://.godot/imported/andika-latin-400-normal.woff2-6606bd549291bafff641d0625ed7640e.fontdata"
+uid="uid://ce522yvg708rd"
+path="res://.godot/imported/vt323-latin-400-normal.woff2-f6f800f910c9c1e78c59f24b5307359a.fontdata"
 
 [deps]
 
-source_file="res://fonts/andika-latin-400-normal.woff2"
-dest_files=["res://.godot/imported/andika-latin-400-normal.woff2-6606bd549291bafff641d0625ed7640e.fontdata"]
+source_file="res://fonts/vt323-latin-400-normal.woff2"
+dest_files=["res://.godot/imported/vt323-latin-400-normal.woff2-f6f800f910c9c1e78c59f24b5307359a.fontdata"]
 
 [params]
 

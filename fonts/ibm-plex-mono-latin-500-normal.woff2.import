@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cphnuolv7re2w"
-path="res://.godot/imported/andika-latin-700-normal.woff2-1de11cdb439b47d338194810f6abb7bd.fontdata"
+uid="uid://djhu7n4ejwysa"
+path="res://.godot/imported/ibm-plex-mono-latin-500-normal.woff2-2cf8281f82c85f3be685913a3e0ddee5.fontdata"
 
 [deps]
 
-source_file="res://fonts/andika-latin-700-normal.woff2"
-dest_files=["res://.godot/imported/andika-latin-700-normal.woff2-1de11cdb439b47d338194810f6abb7bd.fontdata"]
+source_file="res://fonts/ibm-plex-mono-latin-500-normal.woff2"
+dest_files=["res://.godot/imported/ibm-plex-mono-latin-500-normal.woff2-2cf8281f82c85f3be685913a3e0ddee5.fontdata"]
 
 [params]
 
