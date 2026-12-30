@@ -35,6 +35,9 @@ func btn(p, t, cb, c = null, fc = DARK, size = 20):
 		for s in [["normal", c], ["hover", c.lightened(0.15)], ["pressed", c.darkened(0.12)]]: b.add_theme_stylebox_override(s[0], sb(s[1], 12, 18, 9))
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: b.add_theme_color_override(k, fc)
 	p.add_child(b); return b
+func cap(p, t, size):   # a key that looks like a key
+	var k = panel(p, Color("e9e4d4"), 2, 10, 1); var s = k.get_theme_stylebox("panel"); s.set_corner_radius_all(5); s.border_color = Color("8f8976"); s.border_width_bottom = 4; s.border_width_right = 1; s.border_width_left = 1; s.border_width_top = 1
+	k.size_flags_vertical = Control.SIZE_SHRINK_CENTER; label(k, t, size, DARK, f2).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; k.custom_minimum_size.x = 36; return k
 func vb(p, s = 10): var v = VBoxContainer.new(); v.add_theme_constant_override("separation", s); p.add_child(v); return v
 func hb(p, s = 10): var v = HBoxContainer.new(); v.add_theme_constant_override("separation", s); p.add_child(v); return v
 func place(n, preset, off = Vector2.ZERO):
@@ -45,8 +48,8 @@ func place(n, preset, off = Vector2.ZERO):
 func _hud():
 	top = panel(root, Color(0.1, 0.12, 0.12, 0.88), 16, 12, 10); place(top, Control.PRESET_TOP_LEFT, Vector2(16, 16))
 	var h = hb(top, 14); btn(h, "F1  Mission", mission, RED, Color.WHITE); goal = vb(h, 0); goal.alignment = BoxContainer.ALIGNMENT_CENTER
-	use_box = panel(root, SUN, 14, 20, 8); use_l = label(use_box, "", 24, DARK, f2); place(use_box, Control.PRESET_CENTER_BOTTOM, Vector2(0, -92))
-	keys = panel(root, Color(0.08, 0.09, 0.09, 0.78), 14, 16, 8); label(keys, "", 18, Color.WHITE); place(keys, Control.PRESET_CENTER_BOTTOM, Vector2(0, -16))
+	use_box = panel(root, SUN, 14, 20, 8); var ub = hb(use_box, 12); cap(ub, "E", 24); use_l = label(ub, "", 24, DARK, f2); place(use_box, Control.PRESET_CENTER_BOTTOM, Vector2(0, -92))
+	keys = panel(root, Color(0.08, 0.09, 0.09, 0.78), 14, 16, 8); hb(keys, 26); place(keys, Control.PRESET_CENTER_BOTTOM, Vector2(0, -16))
 	jet = ProgressBar.new(); jet.show_percentage = false; jet.custom_minimum_size = Vector2(190, 18); jet.max_value = 1; jet.add_theme_stylebox_override("background", sb(Color(0.08, 0.09, 0.09, 0.78), 9, 0, 0)); jet.add_theme_stylebox_override("fill", sb(SUN, 9, 0, 0)); root.add_child(jet); place(jet, Control.PRESET_CENTER_BOTTOM, Vector2(0, -68))
 	msg = panel(root, Color(0.1, 0.12, 0.12, 0.92), 16, 22, 10); label(msg, "", 22, INK, fb); place(msg, Control.PRESET_CENTER_TOP, Vector2(0, 108)); msg.visible = false
 	mini = panel(root, Color(0.1, 0.12, 0.12, 0.88), 16, 14, 10); place(mini, Control.PRESET_TOP_RIGHT, Vector2(-16, 16)); var v = vb(mini, 6); label(v, "Pip is working", 20, INK, f2); mini_l = RichTextLabel.new(); mini_l.bbcode_enabled = true; mini_l.fit_content = true; mini_l.autowrap_mode = TextServer.AUTOWRAP_OFF; mini_l.scroll_active = false; mini_l.custom_minimum_size.x = 220; v.add_child(mini_l); btn(v, "Stop Pip", func(): g.stop_pip("OK, I stopped."), RED, Color.WHITE)
@@ -64,7 +67,13 @@ func refresh():   # new mission loaded
 	for k in ["smelter", "tower"]: if g.M.has(k): things.append(k)
 	if g.M.has("bugs"): things.append("bug")
 	if g.M.has("words"): for w in things: btn(words, w, add_thing.bind(w), Color("d8bd74"))
-	keys.get_child(0).text = "Arrows  walk     Space  fly     E  use" + ("     P  tell Pip     Tab  drive Pip" if g.pip else "") + ("     F  bubble" if g.M.has("bugs") else "")
+	var row = keys.get_child(0)
+	for c in row.get_children(): row.remove_child(c); c.queue_free()
+	var list = [["Arrow keys", "Walk"], ["Space", "Fly"], ["E", "Use"]]
+	if g.pip: list += [["P", "Tell Pip"], ["Tab", "Drive Pip"]]
+	if g.M.has("bugs"): list.append(["F", "Bubble"])
+	for k in list: var h = hb(row, 8); cap(h, k[0], 17); label(h, k[1], 19, Color.WHITE)
+	keys.reset_size(); place(keys, Control.PRESET_CENTER_BOTTOM, Vector2(0, -16))
 	goals()
 func goals():
 	for c in goal.get_children(): c.queue_free()
@@ -84,7 +93,7 @@ func tick():
 		var sp = g.cam.unproject_position(at) - Vector2(talk.size.x / 2, talk.size.y); var vs = root.size
 		talk.position = Vector2(clamp(sp.x, 8, max(8, vs.x - talk.size.x - 8 - (510 if coding else 0))), clamp(sp.y, 8, vs.y - 160))
 	if not g.playing or g.flying >= 0: return
-	var p = g.prompt(); use_box.visible = p != "" and not coding; use_l.text = "E   " + p; jet.value = g.fuel; jet.visible = g.fuel < 0.99
+	var p = g.prompt(); use_box.visible = p != "" and not coding; use_l.text = p; jet.value = g.fuel; jet.visible = g.fuel < 0.99
 	keys.visible = not coding
 	var s = str(g.M.goals.map(g.goal_at))
 	if s != last: last = s; goals()
