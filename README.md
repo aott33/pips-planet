@@ -17,9 +17,12 @@ end
 
 ## Play
 
-Linux, 64-bit. Unpack `PipsPlanet-linux.tar.gz`, then:
+Linux, 64-bit. Nothing to install:
 
 ```
+git clone https://github.com/aott33/pips-planet
+cd pips-planet/download
+tar xzf PipsPlanet-linux.tar.gz
 cd PipsPlanet
 ./PipsPlanet
 ```
