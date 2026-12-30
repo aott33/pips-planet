@@ -4,7 +4,7 @@ const Lang = preload("res://lang.gd")
 const INK = Color("ece7d8"); const DARK = Color("171a19"); const LINE = Color("6b531f"); const PLATE = Color("23282a"); const TEAL = Color("5b6467"); const RED = Color("b2432a"); const SAND = Color("c3bca8"); const SUN = Color("d9a441")
 var g; var root; var coding = false; var paused = false
 var f1; var f2; var fb; var th
-var top; var goal; var use_box; var use_l; var jet; var keys; var msg; var msg_t = 0.0; var card; var code_p; var ed; var err; var go_b; var words; var mini; var mini_l; var hinted = 0; var talk
+var top; var use_box; var use_l; var jet; var keys; var msg; var msg_t = 0.0; var card; var code_p; var ed; var err; var go_b; var words; var mini; var mini_l; var hinted = 0; var talk
 
 func font(n, big = false):
 	var f = load("res://fonts/%s.woff2" % n)
@@ -46,8 +46,9 @@ func place(n, preset, off = Vector2.ZERO):
 	n.offset_left += off.x; n.offset_right += off.x; n.offset_top += off.y; n.offset_bottom += off.y
 
 func _hud():
-	top = panel(root, Color(0.1, 0.12, 0.12, 0.88), 16, 12, 10); place(top, Control.PRESET_TOP_LEFT, Vector2(16, 16))
-	var h = hb(top, 14); btn(h, "F1  Mission", mission, RED, Color.WHITE); goal = vb(h, 0); goal.alignment = BoxContainer.ALIGNMENT_CENTER
+	top = panel(root, Color(0.08, 0.09, 0.09, 0.6), 14, 8, 5); place(top, Control.PRESET_TOP_LEFT, Vector2(12, 12)); top.mouse_filter = Control.MOUSE_FILTER_STOP; top.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var h = hb(top, 7); cap(h, "F1", 15); label(h, "Mission", 16, Color.WHITE); top.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: mission())
+	for c in h.get_children(): c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	use_box = panel(root, SUN, 14, 20, 8); var ub = hb(use_box, 12); cap(ub, "E", 24); use_l = label(ub, "", 24, DARK, f2); place(use_box, Control.PRESET_CENTER_BOTTOM, Vector2(0, -92))
 	keys = panel(root, Color(0.08, 0.09, 0.09, 0.78), 14, 16, 8); hb(keys, 26); place(keys, Control.PRESET_CENTER_BOTTOM, Vector2(0, -16))
 	jet = ProgressBar.new(); jet.show_percentage = false; jet.custom_minimum_size = Vector2(190, 18); jet.max_value = 1; jet.add_theme_stylebox_override("background", sb(Color(0.08, 0.09, 0.09, 0.78), 9, 0, 0)); jet.add_theme_stylebox_override("fill", sb(SUN, 9, 0, 0)); root.add_child(jet); place(jet, Control.PRESET_CENTER_BOTTOM, Vector2(0, -68))
@@ -69,19 +70,15 @@ func refresh():   # new mission loaded
 	if g.M.has("words"): for w in things: btn(words, w, add_thing.bind(w), Color("d8bd74"))
 	var row = keys.get_child(0)
 	for c in row.get_children(): row.remove_child(c); c.queue_free()
-	var list = [["Arrow keys", "Walk"], ["Space", "Fly"], ["E", "Use"]]
-	if g.pip: list += [["P", "Tell Pip"], ["Tab", "Drive Pip"]]
-	if g.M.has("bugs"): list.append(["F", "Bubble"])
-	for k in list: var h = hb(row, 8); cap(h, k[0], 17); label(h, k[1], 19, Color.WHITE)
+	for k in controls(): var h = hb(row, 8); cap(h, k[0], 17); label(h, k[1], 19, Color.WHITE)
 	keys.reset_size(); place(keys, Control.PRESET_CENTER_BOTTOM, Vector2(0, -16))
-	goals()
-func goals():
-	for c in goal.get_children(): c.queue_free()
-	if g.M.goals.is_empty(): label(goal, g.M.n, 20)
-	for q in g.M.goals:
-		var a = g.goal_at(q); var done = a[0] >= a[1]
-		label(goal, "%s  %d of %d" % [q.text, a[0], a[1]] if not done else q.text + "  done!", 19, INK if not done else Color("8fce8a"), fb if done else null)
-var last = ""
+	last = g.M.goals.map(g.goal_at)
+func controls():
+	var l = [["Arrow keys", "Walk"], ["Space", "Fly"], ["E", "Use"]]
+	if g.pip: l += [["P", "Tell Pip"], ["Tab", "Drive Pip"]]
+	if g.M.has("bugs"): l.append(["F", "Bubble"])
+	return l
+var last = []
 func tick():
 	if msg_t > 0: msg_t -= get_process_delta_time(); msg.visible = msg_t > 0 and not coding
 	else: msg.visible = false
@@ -93,10 +90,14 @@ func tick():
 		var sp = g.cam.unproject_position(at) - Vector2(talk.size.x / 2, talk.size.y); var vs = root.size
 		talk.position = Vector2(clamp(sp.x, 8, max(8, vs.x - talk.size.x - 8 - (510 if coding else 0))), clamp(sp.y, 8, vs.y - 160))
 	if not g.playing or g.flying >= 0: return
-	var p = g.prompt(); use_box.visible = p != "" and not coding; use_l.text = p; jet.value = g.fuel; jet.visible = g.fuel < 0.99
-	keys.visible = not coding
-	var s = str(g.M.goals.map(g.goal_at))
-	if s != last: last = s; goals()
+	var p = g.prompt(); use_box.visible = p != "" and not coding and card == null; use_l.text = p; jet.value = g.fuel; jet.visible = g.fuel < 0.99
+	keys.visible = not coding and card == null; top.visible = keys.visible
+	var s = g.M.goals.map(g.goal_at)
+	if s != last:   # the list lives on the F1 page, so say how it is going when something changes
+		if not g.won:
+			for i in range(s.size()):
+				if i < last.size() and s[i] != last[i]: toast("%s:  %s" % [g.M.goals[i].text, "done!" if s[i][0] >= s[i][1] else "%d of %d" % s[i]])
+		last = s
 	mini.visible = g.running and not coding
 	if mini.visible:
 		var out = ""; var rows = ed.text.split("\n")
@@ -126,6 +127,8 @@ func mission():   # F1
 			var a = g.goal_at(x); var h = hb(q, 12); var d = a[0] >= a[1]
 			var b = panel(h, Color("3f7a45") if d else SAND, 8, 10, 2); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; label(b, "Done" if d else "%d/%d" % [a[0], a[1]], 18, Color.WHITE if d else DARK, fb); label(h, x.text, 22, INK, fb)
 	if g.M.has("new"): label(panel(v, SAND, 16, 20, 12), g.M.new, 20, DARK, null, true).custom_minimum_size.x = 600
+	var ct = HFlowContainer.new(); ct.add_theme_constant_override("h_separation", 24); ct.add_theme_constant_override("v_separation", 8); v.add_child(ct); ct.custom_minimum_size.x = 640
+	for k in controls(): var kh = hb(ct, 8); cap(kh, k[0], 17); label(kh, {"Use":"Pick up, put down, get in","Tell Pip":"Tell Pip what to do","Drive Pip":"Drive Pip yourself","Bubble":"Blow a bubble"}.get(k[1], k[1]), 19)
 	var hint = label(v, "Hint: " + g.M.tip, 20, SUN, null, true); hint.custom_minimum_size.x = 640; hint.visible = false
 	var r = hb(v, 10); btn(r, "Let's go!", close, RED, Color.WHITE, 26).grab_focus(); btn(r, "Hint", func(): hint.visible = true)
 	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH) and not DisplayServer.tts_get_voices().is_empty(): btn(r, "Read it to me", func(): DisplayServer.tts_stop(); DisplayServer.tts_speak(g.M.story + " " + g.M.get("new", ""), DisplayServer.tts_get_voices_for_language("en")[0] if DisplayServer.tts_get_voices_for_language("en").size() else DisplayServer.tts_get_voices()[0].id))
