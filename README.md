@@ -1,6 +1,12 @@
 # Pip's Planet
 
+![An astronaut and Pip the robot beside their ship in a red desert](docs/hero.webp)
+
 A 3D game for kids about flying, building and teaching a robot to help. Inspired by Colobot, with a much simpler language. No Colobot code, art or text is used.
+
+## Teach a robot
+
+You do a job by hand once. Then you teach Pip to do it for you, in plain words.
 
 ```
 when bug
@@ -14,6 +20,29 @@ until no crystal
   drop
 end
 ```
+
+![Pip's program open beside the game](docs/code.webp)
+
+Early missions start with the program partly written. Later ones give you a blank page.
+
+## Three planets, six missions
+
+| Red Desert | Moss Valley | Frozen Moon |
+|---|---|---|
+| ![Pip carrying a hot crystal](docs/pip.webp) | ![Three googly-eyed bugs in front of a radar tower](docs/bugs.webp) | ![The astronaut flying between floating islands](docs/moon.webp) |
+| Find the lost ship parts and wake up Pip | Build a radar, and mind the silly bugs | Fly between floating islands |
+
+## Build a radar, get a map
+
+Click anything the radar can see to get its coordinates. Pip can drive to them: `go to 28 52`.
+
+![The radar map with a crystal selected](docs/map.webp)
+
+## Then blast off
+
+![The ship launching from the desert](docs/launch.webp)
+
+![The main menu, a green computer terminal](docs/menu.webp)
 
 ## Play
 

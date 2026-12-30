@@ -553,6 +553,7 @@ func sim(dt):
 	var jet = inp.jet and who.kind == "me" and fuel > 0 and me.dizzy <= 0
 	if jet and not me.air: me.vy = 4.5
 	me.jet = jet; sfx.thrust(jet)
+	if jet and randf() < dt * 22: bits.append({"n":Look.add(world, puff_mesh, Look.mat(Color(0.86, 0.83, 0.78, 0.5), 0.1), me.pos + Vector3(-sin(me.yaw) * 0.5, 0.1, -cos(me.yaw) * 0.5), Vector3.ZERO, Vector3.ONE * 0.3), "v":Vector3(randf_range(-0.5, 0.5), -2.5, randf_range(-0.5, 0.5)), "t":0.45})
 	if jet: me.vy = min(me.vy + 27.0 * dt, 4.6); fuel -= dt * 0.55
 	me.vy = max(me.vy - pal.g * dt, -5.0 if inp.jet else -14.0)
 	var fl = floor_at(me.pos.x, me.pos.z, me.pos.y)
@@ -648,7 +649,7 @@ func _fly(dt):
 	flying += dt
 	var h = place("ship").node.get_node("hull"); var up = _rise(); h.position = Vector3(0, up, 0)
 	var burn = clamp((flying - 0.9) / 0.9, 0, 1); var fl = h.get_node("flame"); fl.visible = burn > 0; sfx.thrust(burn > 0)
-	var k = max(0.05, burn * (1.0 + 0.1 * sin(flying * 47) + 0.07 * sin(flying * 83))); fl.scale = Vector3(1, k, 1); fl.position.y = 0.6 - 1.3 * k
+	var k = max(0.05, burn * (1.0 + 0.1 * sin(flying * 47) + 0.07 * sin(flying * 83))); fl.scale = Vector3(1, k, 1)
 	var puffs = 0 if burn <= 0 else (3 if up < 6 else 1)
 	for i in puffs:
 		var a = randf() * TAU; var low = up < 6; var o = place("ship").pos + (Vector3(cos(a) * 0.8, 0.25, sin(a) * 0.8) if low else Vector3(cos(a) * 0.3, up - 1.5, sin(a) * 0.3))

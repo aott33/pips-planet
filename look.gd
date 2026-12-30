@@ -77,6 +77,13 @@ static func facet(mesh, jit = 0.0, sd = 0):
 static func beam(p, a, c, r, m):
 	var l = add(p, cyl(r, r, a.distance_to(c), 5), m, (a + c) / 2); l.quaternion = Quaternion(Vector3.UP, (c - a).normalized()); return l
 
+# orange outside, yellow inside, hanging down from the nozzle
+static func jetfire(p, r, h):
+	for q in [["ff6a14", 1.0, 1.0], ["ffb52e", 0.66, 0.72], ["fff0b0", 0.36, 0.42]]:
+		var m = StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(q[0]); m.disable_fog = true; m.cull_mode = BaseMaterial3D.CULL_FRONT if q[1] > 0.4 else BaseMaterial3D.CULL_BACK
+		var f = add(p, cyl(0.0, r * q[1], h * q[2], 8), m, Vector3(0, -h * q[2] / 2, 0)); f.cast_shadow = 0; f.sorting_offset = 1.0 - q[1]
+	var l = OmniLight3D.new(); l.light_color = Color("ff9a4a"); l.light_energy = 1.6; l.omni_range = h * 4.0; l.position.y = -h * 0.7; p.add_child(l)
+
 static func astronaut(p):
 	var n = node(p); var b = node(n, Vector3.ZERO, "body")
 	var suit = mat("dad7cd", 0, 0.95, 0, "cloth", 2.2); var grey = mat("7f8384", 0, 0.9, 0, "cloth", 2.2); var red = mat("9c3324", 0, 0.9, 0, "cloth", 2.0); var st = steel("a7abad", 2.0)
@@ -89,7 +96,7 @@ static func astronaut(p):
 	for s in [-1, 1]: add(b, box(0.06, 0.1, 0.12), grey, Vector3(0.22 * s, 1.76, 0)); add(b, box(0.03, 0.05, 0.02), mat("fff1c9", 1.4), Vector3(0.22 * s, 1.79, 0.07))
 	add(b, box(0.5, 0.66, 0.24), panel("cfcdc4", 1.8), Vector3(0, 1.33, -0.29)); add(b, box(0.42, 0.1, 0.2), grey, Vector3(0, 1.71, -0.28)); add(b, box(0.3, 0.08, 0.02), red, Vector3(0, 1.5, -0.42)); add(b, cyl(0.008, 0.008, 0.4, 4), dark(), Vector3(0.18, 1.92, -0.32))
 	for s in [-1, 1]:
-		add(b, cyl(0.1, 0.06, 0.16), dark(), Vector3(0.15 * s, 0.92, -0.3)); var f = add(b, cyl(0.01, 0.07, 0.55, 6), mat("ffcf8a", 3.0), Vector3(0.15 * s, 0.58, -0.3)); f.name = "flame%d" % s; f.visible = false
+		add(b, cyl(0.1, 0.06, 0.16), dark(), Vector3(0.15 * s, 0.92, -0.3)); var f = node(b, Vector3(0.15 * s, 0.85, -0.33), "flame%d" % s); f.rotation.x = 0.22; f.visible = false; jetfire(f, 0.1, 0.85)
 		var arm = node(b, Vector3(0.33 * s, 1.48, 0), "arm%d" % s); add(arm, box(0.17, 0.19, 0.2), suit); add(arm, taper(0.13, 0.14, 0.3, 0.16, 0.17), suit, Vector3(0.01 * s, -0.18, 0)); add(arm, box(0.165, 0.045, 0.175), red, Vector3(0.01 * s, -0.16, 0))
 		var el = node(arm, Vector3(0.015 * s, -0.34, 0), "elbow"); add(el, box(0.13, 0.1, 0.14), grey); add(el, taper(0.11, 0.12, 0.26, 0.13, 0.14), suit, Vector3(0, -0.15, 0)); add(el, box(0.13, 0.035, 0.14), st, Vector3(0, -0.28, 0)); add(el, box(0.1, 0.16, 0.13), grey, Vector3(0, -0.37, 0.01))
 		var leg = node(b, Vector3(0.12 * s, 0.9, 0), "leg%d" % s); add(leg, taper(0.17, 0.19, 0.42, 0.21, 0.24), suit, Vector3(0, -0.2, 0)); add(leg, box(0.2, 0.045, 0.23), red, Vector3(0, -0.16, 0))
@@ -141,7 +148,7 @@ static func ship(p):
 	for i in range(4):
 		var l = node(b); l.rotation.y = i * PI / 2 + PI / 4; beam(l, Vector3(0, 1.9, 1.5), Vector3(0, 0.15, 2.9), 0.09, st); beam(l, Vector3(0.6, 1.1, 1.4), Vector3(0, 0.45, 2.65), 0.05, st); beam(l, Vector3(-0.6, 1.1, 1.4), Vector3(0, 0.45, 2.65), 0.05, st); add(l, cyl(0.42, 0.34, 0.14, 8), foil, Vector3(0, 0.1, 2.9))
 	add(b, cyl(0.75, 0.35, 0.65, 10), dark(), Vector3(0, 0.75, 0)); beam(b, Vector3(0.3, 6.5, 0), Vector3(0.3, 7.5, 0), 0.02, dark()); add(b, facet(cyl(0.05, 0.4, 0.2, 8)), panel(), Vector3(-0.35, 6.75, 0), Vector3(0.6, 0, 0.5))
-	var fl = add(b, cyl(0.05, 0.6, 2.6, 8), mat("ffcf8a", 3.0), Vector3(0, -0.7, 0)); fl.name = "flame"; fl.visible = false
+	var fl = node(b, Vector3(0, 0.6, 0), "flame"); fl.visible = false; jetfire(fl, 0.6, 3.2)
 	add(n, cyl(3.9, 4.1, 0.14, 8), mat("77736b", 0, 0.95, 0, "grit", 0.4), Vector3(0, 0.0, 0), Vector3(0, PI / 8, 0))
 	for i in range(8): add(n, box(0.9, 0.05, 0.22), hazard(1.0), Vector3(sin(i * PI / 4) * 3.45, 0.07, cos(i * PI / 4) * 3.45), Vector3(0, i * PI / 4, 0)); add(n, box(0.14, 0.22, 0.14), mat("e8a04a", 1.1), Vector3(sin(i * PI / 4 + 0.39) * 3.75, 0.1, cos(i * PI / 4 + 0.39) * 3.75))
 	return n
