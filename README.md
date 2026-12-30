@@ -102,6 +102,8 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
+Or publish a release on GitHub with a new tag like `v1.0.0`. The game is added to it a few minutes later.
+
 The website is plain HTML in `docs/`.
 
 ## Licence and credits
