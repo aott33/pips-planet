@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pip's words</title><meta name="description" content="Every word Pip the robot understands, with examples.">
+<meta property="og:title" content="Pip's words"><meta property="og:description" content="Every word Pip the robot understands, with examples."><meta property="og:image" content="https://aott33.github.io/pips-planet/social.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>
+<header><a class="name" href="index.html">PIP'S PLANET</a><nav aria-label="Pages"><a href="index.html">Download</a><a href="play.html">How to play</a><a href="words.html" aria-current=page>Pip's words</a><a href="missions.html">Make missions</a></nav></header>
+<main>
+
+<h1>Pip's words</h1>
+<p>Press <kbd>P</kbd> and write one job on each line. Pip does them from top to bottom. You can type, or click the word buttons. Capital letters don't matter, and if you spell a word wrong he will ask what you meant.</p>
+<h2>Do something</h2>
+<table><thead><tr><th>Write</th><th>Pip will</th></tr></thead><tbody><tr><td><code>go to crystal</code></td><td>Drive to the nearest crystal. Works with any thing in the list below</td></tr><tr><td><code>go to 28 52</code></td><td>Drive to a spot on the map</td></tr><tr><td><code>go 3</code></td><td>Drive forward 3 steps. One step is 2 squares on the map</td></tr><tr><td><code>back 2</code></td><td>Drive backward 2 steps</td></tr><tr><td><code>left</code> &nbsp;<code>right</code></td><td>Turn</td></tr><tr><td><code>grab</code></td><td>Pick up what is in front</td></tr><tr><td><code>drop</code></td><td>Put it down, or put it in the ship, smelter or radar</td></tr><tr><td><code>bubble</code></td><td>Blow a bubble at the nearest bug</td></tr><tr><td><code>say hello</code></td><td>Talk</td></tr><tr><td><code>wait 2</code></td><td>Wait 2 seconds</td></tr></tbody></table>
+<h2>Things</h2>
+<p><code>crystal</code> &nbsp;<code>ore</code> &nbsp;<code>metal</code> &nbsp;<code>part</code> &nbsp;<code>battery</code> &nbsp;<code>ship</code> &nbsp;<code>smelter</code> &nbsp;<code>radar</code> &nbsp;<code>bug</code> &nbsp;<code>me</code></p>
+<p><code>me</code> is you, so <code>go to me</code> brings Pip to you.</p>
+<h2>Do it again</h2>
+<p>Everything down to <code>end</code> is the part that repeats.</p>
+<div class="duo"><div><h3>repeat</h3><p>Does it that many times. With no number, it never stops.</p><pre><code>repeat 4
+  go 2
+  right
+end</code></pre></div>
+<div><h3>until</h3><p>Keeps going until something is true.</p><pre><code>until no ore
+  go to ore
+  grab
+  go to smelter
+  drop
+end</code></pre></div></div>
+<h2>Decide</h2>
+<div class="duo"><div><h3>if and else</h3><p>Checks once, right then.</p><pre><code>if bug
+  bubble
+else
+  say all clear
+end</code></pre></div>
+<div><h3>when</h3><p>Watches all the time. If a bug comes close, Pip stops, does this, then carries on.</p><pre><code>when bug
+  bubble
+end</code></pre></div></div>
+<h3>What Pip can check</h3>
+<table><thead><tr><th>Check</th><th>True when</th></tr></thead><tbody><tr><td><code>bug</code></td><td>A bug is close to Pip</td></tr><tr><td><code>crystal</code> <code>ore</code> <code>metal</code> <code>part</code></td><td>There is one left that he can reach</td></tr><tr><td><code>holding</code></td><td>He is carrying something</td></tr><tr><td><code>ship</code> <code>smelter</code> <code>radar</code> <code>me</code></td><td>He is close to it</td></tr></tbody></table>
+<p>Put <code>no</code> in front to flip it: <code>until no crystal</code>, <code>if no bug</code>.</p>
+<h2>Teach him a new word</h2>
+<p>Pick any name he doesn't know yet. Then use it like the others.</p>
+<pre><code>teach fetch
+  go to crystal
+  grab
+  go to ship
+  drop
+end
+
+repeat 3
+  fetch
+end</code></pre>
+<p>A line that starts with <code>#</code> is a note to yourself. Pip skips it.</p>
+
+</main>
+<footer>Free and open source, <a href="https://github.com/aott33/pips-planet">on GitHub</a>, under the MIT licence. Inspired by Colobot. No Colobot code, art or text is used. Made with Godot Engine.</footer>
+</body></html>

@@ -46,15 +46,15 @@ Click anything the radar can see to get its coordinates. Pip can drive to them: 
 
 ## Play
 
-Linux, 64-bit. Nothing to install:
+**[Download the latest version](https://github.com/aott33/pips-planet/releases/latest/download/PipsPlanet-linux.tar.gz)** for 64-bit Linux. Nothing to install:
 
 ```
-git clone https://github.com/aott33/pips-planet
-cd pips-planet/download
 tar xzf PipsPlanet-linux.tar.gz
 cd PipsPlanet
 ./PipsPlanet
 ```
+
+More help, every word Pip knows, and how to make your own missions: **https://aott33.github.io/pips-planet/**
 
 | Key | Does |
 |---|---|
@@ -83,19 +83,29 @@ Open `project.godot` in Godot 4.4 or newer.
 | `look.gd` | shapes and textures, all made by code |
 | `ui.gd`, `sfx.gd` | screens and sounds |
 
+Play every mission automatically and check they can all be won:
+
+```
+tools/test.sh /path/to/godot
+```
+
 Build the Linux program (needs the Godot export templates):
 
 ```
-mkdir -p build && godot --headless --path . --export-release Linux build/PipsPlanet
+tools/package.sh /path/to/godot
 ```
 
-Check that every mission can still be won:
+GitHub does both on every push. Pushing a tag publishes a release:
 
 ```
-godot --headless --path . --import
-godot --headless --path . -s tools/play.gd
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
-## Credits
+The website is plain HTML in `docs/`.
+
+## Licence and credits
+
+MIT, see [LICENSE](LICENSE).
 
 Fonts: VT323 and IBM Plex Mono (SIL Open Font License, see `fonts/`). Made with [Godot Engine](https://godotengine.org/license) (MIT).
