@@ -1,0 +1,21 @@
+PIP'S PLANET  (Linux, 64-bit)
+
+Play:   open a terminal in this folder and run   ./PipsPlanet
+        (or double-click it; if asked, choose Run)
+
+Arrows or WASD  walk          E    pick up, put down, talk to Pip, board the ship
+Space           fly           P    tell Pip what to do
+F1              mission       Tab  drive Pip yourself
+M               map           F    blow a bubble
+Esc             main menu     F11  full screen or window
+Right-drag      look around   Wheel  zoom
+
+Optional: install speech-dispatcher to get a "Read it to me" button on the F1 page.
+
+How to play, Pip's words, and making your own missions:
+  https://aott33.github.io/pips-planet/
+Source code:
+  https://github.com/aott33/pips-planet
+
+Licence: MIT, see LICENSE.txt. Fonts: VT323 and IBM Plex Mono (SIL Open Font License).
+Made with Godot Engine (MIT, godotengine.org/license). Inspired by Colobot. No Colobot code, art or text is used.

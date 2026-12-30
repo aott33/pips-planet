@@ -33,10 +33,11 @@ func fetch(kind, pl, r):
 	g.use(); return "ok"
 func go():
 	g.playing = true; var bad = 0
-	for i in range(7):   # every button help text must work, or say there is a gap
+	var N = load("res://missions.gd").LIST.size()
+	for i in range(N):   # every button help text must work, or say there is a gap
 		var m = load("res://missions.gd").LIST[i]
 		for k in ["start", "outline"]: if m.has(k) and (g.lang.parse(m[k]) or g.lang.err != "Fill in the gap here."): bad += 1; print("BAD ", k, i)
-	for i in range(6):
+	for i in range(N - 1):   # the last one is the playground
 		g.load_mission(i); g.ui.hud(true); var log = []; var t0 = g.clock
 		for m in g.M.goals:
 			if m.get("item") == "part": for k in range(m.n): log.append(fetch("part", "ship", 4.6))
@@ -61,4 +62,4 @@ func go():
 	for s in ["goo to crystal", "go to cristal", "repeat 3\ngrab", "end", "when bug\nbubble\nend", "go to", "if bugg\nend", "teach go\nend", "teach a\na\nend\na", "Go To The Crystals", "go to 50 45\nsay hi", "go to 40", "go to 99 5", "go to 2 2", "go to ____", "repeat ____\nend", "when spider\nbubble\nend", "go to tower", "repeat\nend"]:
 		var ok = g.run_pip(s); if ok: run(1.0)
 		print("%-24s" % s.replace("\n", "/"), " -> ", "ok " + g.pip.label.text if ok else L.err)
-	g.stop_pip(); print("FAILED ", bad); quit()
+	g.stop_pip(); print("FAILED ", bad); quit(1 if bad else 0)

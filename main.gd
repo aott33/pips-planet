@@ -29,7 +29,7 @@ func _ready():
 	cam = Camera3D.new(); cam.fov = 52; cam.far = 700; add_child(cam)
 	sun = DirectionalLight3D.new(); sun.rotation = Vector3(-0.85, 0.7, 0); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60; sun.light_energy = 0.72; add_child(sun)
 	env = WorldEnvironment.new(); env.environment = Environment.new(); add_child(env)
-	load_mission(int(min(save.open, 6)))
+	load_mission(int(min(save.open, Data.LIST.size() - 1)))
 	# chunky pixels and fewer colours, like an old PC game. The words on screen stay sharp.
 	var cl = CanvasLayer.new(); cl.layer = 0; add_child(cl); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(post); post.visible = save.pixels
 	var ps = Shader.new(); ps.code = """shader_type canvas_item;
@@ -361,18 +361,19 @@ func goals_check():
 func say(t): if ui: ui.toast(t)
 func bubble_say(t, s = 3.5): pip.label.text = t; said = s
 # the arrow helps less as you get better: always, then only when stuck, then only if you ask
-func guided(): return won or mi < 2 or guide > 0 or (mi == 2 and idle > 60)
+func guided(): return won or guide > 0 or M.get("arrow", "always") == "always" or (M.arrow == "stuck" and idle > 60)
 
 # ---------- radar ----------
 func radar_on():   # early planets are in reach of the ship's own radar, later ones need one built
-	if mi < 3: return true
+	if ship_radar(): return true
 	var p = place("radar"); return p != null and p.built >= 1.0
-func radar_at(): return Vector3.ZERO if mi < 3 else place("radar").pos
-func radar_range(): return 26.0 if mi < 3 else 48.0
+func ship_radar(): return M.get("ship_radar", true)
+func radar_at(): return Vector3.ZERO if ship_radar() else place("radar").pos
+func radar_range(): return 26.0 if ship_radar() else 48.0
 func _radar(dt):
 	if not radar_on(): return
 	var a = sweep; sweep = fmod(sweep + dt * 2.4, TAU); var c = radar_at()
-	if mi >= 3: place("radar").node.get_node("build/spin").rotation.y = -sweep
+	if not ship_radar(): place("radar").node.get_node("build/spin").rotation.y = -sweep
 	for o in items + bugs:   # the beam has to pass over something before it shows up
 		var d = Vector2(o.pos.x - c.x, o.pos.z - c.z)
 		if d.length() < radar_range() and fposmod(atan2(d.x, -d.y) - a, TAU) <= dt * 2.4 + 0.001: o.seen = o.pos

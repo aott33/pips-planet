@@ -1,0 +1,64 @@
+name: Build
+# Every push: play all the missions and build the Linux game.
+# A tag like v1.0.0: also publish it as a release.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["docs/**", "README.md"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  GODOT: 4.4.1-stable
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: godot
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT }}-linux
+      - name: Get Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT
+          mkdir -p ~/dl ~/godot && cd ~/dl
+          for f in SHA512-SUMS.txt Godot_v${GODOT}_linux.x86_64.zip Godot_v${GODOT}_export_templates.tpz; do curl -fsSLO --retry 3 $base/$f; done
+          sha512sum --check --ignore-missing --strict SHA512-SUMS.txt
+          unzip -q Godot_v${GODOT}_linux.x86_64.zip && mv Godot_v${GODOT}_linux.x86_64 ~/godot/godot
+          unzip -q Godot_v${GODOT}_export_templates.tpz templates/linux_release.x86_64 templates/version.txt
+          dest=~/.local/share/godot/export_templates/$(cat templates/version.txt)
+          mkdir -p "$dest" && mv templates/* "$dest"/
+      - name: Play every mission
+        run: tools/test.sh ~/godot/godot
+      - name: Build the game
+        run: tools/package.sh ~/godot/godot
+      - name: Check the game starts
+        run: timeout 60 build/PipsPlanet/PipsPlanet --headless --quit-after 120
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PipsPlanet-linux
+          path: build/PipsPlanet-linux.tar.gz
+          compression-level: 0
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PipsPlanet-linux
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" PipsPlanet-linux.tar.gz --repo "$GITHUB_REPOSITORY" --verify-tag --title "Pip's Planet $GITHUB_REF_NAME" --generate-notes

@@ -157,7 +157,7 @@ func mission():   # F1
 	for k in controls(): var kh = hb(ct, 8); cap(kh, k[0], 15); label(kh, {"Use":"Pick up, put down, get in","Tell Pip":"Tell Pip what to do","Drive Pip":"Drive Pip yourself","Bubble":"Blow a bubble","Map":"Open the big map"}.get(k[1], k[1]), 17)
 	var hint = label(v, "Hint: " + g.M.tip, 18, SUN, null, true); hint.custom_minimum_size.x = 640; hint.visible = false
 	var r = hb(v, 10); btn(r, "Let's go!", close, RED, DARK, 26).grab_focus(); btn(r, "Hint", func(): hint.visible = true)
-	if g.mi > 1 and not g.M.get("free"): btn(r, "Show me", func(): g.guide = 20.0; close(); toast("Follow the arrow. It will not stay long!"))
+	if g.M.get("arrow", "always") != "always" and not g.M.get("free"): btn(r, "Show me", func(): g.guide = 20.0; close(); toast("Follow the arrow. It will not stay long!"))
 	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH) and not DisplayServer.tts_get_voices().is_empty(): btn(r, "Read it to me", func(): DisplayServer.tts_stop(); DisplayServer.tts_speak(g.M.story + " " + g.M.get("new", ""), DisplayServer.tts_get_voices_for_language("en")[0] if DisplayServer.tts_get_voices_for_language("en").size() else DisplayServer.tts_get_voices()[0].id))
 	btn(r, "Start again", func(): close(); g.load_mission(g.mi); mission())
 	btn(r, "Main menu", title)
@@ -175,7 +175,7 @@ func title():
 	var mg = MarginContainer.new(); mg.set_anchors_preset(Control.PRESET_FULL_RECT); card.add_child(mg); for k in ["left", "right"]: mg.add_theme_constant_override("margin_" + k, 36)
 	mg.add_theme_constant_override("margin_top", 16); mg.add_theme_constant_override("margin_bottom", 18)
 	var v = vb(mg, 10); var top_h = hb(v); var nm = label(top_h, "PIP'S PLANET", 42, RED, f2); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label(top_h, "Mission computer\n%d of 6 missions done" % g.save.done.size(), 17, SAND).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label(top_h, "Mission computer\n%d of %d missions done" % [g.save.done.size(), Data.LIST.size() - 1], 17, SAND).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var rule = ColorRect.new(); rule.color = TEAL; rule.custom_minimum_size.y = 2; v.add_child(rule)
 	var cols = hb(v, 28); cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var l = vb(cols, 2); l.custom_minimum_size.x = 470; var was = ""
@@ -254,9 +254,9 @@ func run():
 func helpme():
 	hinted += 1
 	if hinted == 1: err.text = g.M.tip
-	elif g.mi < 3 or g.M.get("free"): _fill(g.M.answer); err.text = "Here is one way. Read it first, then press Go!"
+	elif g.M.get("help", "answer") == "answer" and g.M.has("answer"): _fill(g.M.answer); err.text = "Here is one way. Read it first, then press Go!"
 	elif g.M.has("outline"): _fill(g.M.outline); err.text = "Here is the shape of it. You fill in the gaps."; _gap()
-	else: err.text = g.M.nudge if hinted % 2 == 0 else g.M.tip
+	else: err.text = g.M.get("nudge", g.M.tip) if hinted % 2 == 0 else g.M.tip
 	keep = ed.text
 func _fill(t): ed.select_all(); ed.insert_text_at_caret(t)
 func _gap():   # select the first gap, so typing or tapping fills it
@@ -279,8 +279,8 @@ func add_word(w):
 	s = OPENS.get(w, {"go to":"go to crystal","go":"go 1","back":"back 1","say":"say hello","wait":"wait 1"}.get(w, w))
 	if w == "until" and not g.M.items.has("crystal"): s = "until no ore"
 	if w == "go to" and not g.M.items.has("crystal"): s = "go to ore"
-	if g.mi > 2 and not g.M.get("free"): s = {"go to":"go to ____","until":"until ____","if":"if ____","when":"when ____","repeat":"repeat ____","teach":"teach ____"}.get(w, s)
-	elif w == "repeat": s = "repeat ____" if g.mi == 2 else s
+	if g.M.get("help", "answer") != "answer": s = {"go to":"go to ____","until":"until ____","if":"if ____","when":"when ____","repeat":"repeat ____","teach":"teach ____"}.get(w, s)
+	elif w == "repeat": s = "repeat ____" if g.M.has("start") else s
 	ed.begin_complex_operation()
 	var gap = t.strip_edges() == "____"
 	ed.select(l, 0, l, t.length()); var at = l + (0 if t.strip_edges() == "" or gap else 1)
