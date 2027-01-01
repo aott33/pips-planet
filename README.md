@@ -79,6 +79,8 @@ cd PipsPlanet
 ./PipsPlanet
 ```
 
+To get it in your applications menu with its own icon, click **Add to apps** on the main menu, or run `./install.sh`. Take it out again with `./install.sh --remove`.
+
 More help, every word Pip knows, and how to make your own missions: **https://aott33.github.io/pips-planet/**
 
 | Key | Does |

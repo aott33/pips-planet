@@ -44,6 +44,15 @@ jobs:
         run: tools/package.sh ~/godot/godot
       - name: Check the game starts
         run: timeout 60 build/PipsPlanet/PipsPlanet --headless --quit-after 120
+      - name: Check it installs and comes out again
+        run: |
+          sudo apt-get install -y -q desktop-file-utils > /dev/null
+          export XDG_DATA_HOME="$RUNNER_TEMP/a home"
+          build/PipsPlanet/install.sh
+          desktop-file-validate "$XDG_DATA_HOME/applications/pips-planet.desktop"
+          timeout 60 "$XDG_DATA_HOME/pips-planet/PipsPlanet" --headless --quit-after 120
+          "$XDG_DATA_HOME/pips-planet/install.sh" --remove
+          test -z "$(find "$XDG_DATA_HOME" -iname "*pips-planet*")"
       - uses: actions/upload-artifact@v4
         with:
           name: PipsPlanet-linux

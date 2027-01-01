@@ -3,6 +3,9 @@ PIP'S PLANET  (Linux, 64-bit)
 Play:   open a terminal in this folder and run   ./PipsPlanet
         (or double-click it; if asked, choose Run)
 
+Put it in your applications menu:   click "Add to apps" on the game's main menu
+        or run   ./install.sh        (take it out with   ./install.sh --remove)
+
 Arrows or WASD  walk          E    pick up, put down, talk to Pip, board the ship
 Space           fly           P    tell Pip what to do
 F1              mission       Tab  drive or fly Pip yourself

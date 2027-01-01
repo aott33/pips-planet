@@ -9,5 +9,6 @@ rm -rf build; mkdir -p "$out/licences"
 "$godot" --headless --path . --export-release Linux "$out/PipsPlanet"
 test -x "$out/PipsPlanet"
 cp tools/PLAY.txt "$out/README.txt"; cp LICENSE "$out/LICENSE.txt"; cp fonts/LICENSE-* "$out/licences/"
+cp tools/linux/install.sh tools/linux/pips-planet.png "$out/"; cp icon.svg "$out/pips-planet.svg"
 tar czf build/PipsPlanet-linux.tar.gz -C build PipsPlanet
 ls -l build/PipsPlanet-linux.tar.gz

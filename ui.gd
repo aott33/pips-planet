@@ -182,6 +182,13 @@ func mission():   # F1
 var menu = false; var scroll; var sel = 0; var rows = []; var feed; var file; var go_l; var fade
 func dim(a): fade.color.a = a
 func dots(a, b, n): return a + " " + ".".repeat(max(2, n - a.length() - b.length())) + " " + b
+var added = false
+func installer():   # only in the downloaded folder, not once it is in the applications menu
+	var d = OS.get_executable_path().get_base_dir(); var home = OS.get_environment("XDG_DATA_HOME") if OS.get_environment("XDG_DATA_HOME") else OS.get_environment("HOME") + "/.local/share"
+	return d + "/install.sh" if OS.has_feature("linux") and OS.has_feature("template") and d != home + "/pips-planet" and FileAccess.file_exists(d + "/install.sh") else ""
+func add_to_apps():
+	var out = []; added = OS.execute("bash", [installer()], out, true) == 0; g.sfx.play("yay" if added else "oops"); title()
+	if not added: push_warning("install.sh: " + "".join(out))
 func title():
 	if coding: close_code()
 	if fade.color.a > 0 or g.flying >= 0: g.flying = -1.0; g.active = false; g.load_mission(g.next_up()); dim(0)
@@ -208,6 +215,8 @@ func title():
 	var fp = panel(r, Color("0d1f15"), 4, 20, 14); _edge(fp.get_theme_stylebox("panel")); fp.custom_minimum_size.y = 262; file = vb(fp, 8)
 	var bot = hb(v, 10); for k in [["Up / Down", "Choose"], ["Enter", "Start"]] + ([["Esc", "Back to game"]] if g.active else []): cap(bot, k[0], 15); label(bot, k[1], 17); var sp = Control.new(); sp.custom_minimum_size.x = 8; bot.add_child(sp)
 	var gap = Control.new(); gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bot.add_child(gap)
+	if installer() != "" and not added: btn(bot, "Add to apps", add_to_apps, null, INK, 17)
+	elif added: label(bot, "Added to your apps!", 17)
 	btn(bot, "Sound: on" if g.sfx.on else "Sound: off", func(): g.sfx.on = not g.sfx.on; g.save.sound = g.sfx.on; title(), null, INK, 17)
 	btn(bot, "Pixels: on" if g.post.visible else "Pixels: off", func(): g.post.visible = not g.post.visible; g.save.pixels = g.post.visible; title(), null, INK, 17)
 	btn(bot, "Full screen", full, null, INK, 17); btn(bot, "Quit", func(): g.store(); get_tree().quit(), null, INK, 17)
