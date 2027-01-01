@@ -3,15 +3,16 @@
 <title>Pip's words</title><meta name="description" content="Every word Pip the robot understands, with examples.">
 <meta property="og:title" content="Pip's words"><meta property="og:description" content="Every word Pip the robot understands, with examples."><meta property="og:image" content="https://aott33.github.io/pips-planet/social.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>
-<header><a class="name" href="index.html">PIP'S PLANET</a><nav aria-label="Pages"><a href="index.html">Download</a><a href="play.html">How to play</a><a href="words.html" aria-current=page>Pip's words</a><a href="missions.html">Make missions</a></nav></header>
+<header><a class="name" href="index.html">PIP'S PLANET</a><nav aria-label="Pages"><a href="index.html">Download</a><a href="play.html">How to play</a><a href="words.html" aria-current=page>Pip's words</a><a href="go.html">From Pip to Go</a><a href="missions.html">Make missions</a></nav></header>
 <main>
 
 <h1>Pip's words</h1>
+<p>These are the words for parts 1 and 2. For parts 3 and 4, see <a href="go.html">From Pip to Go</a>.</p>
 <p>Press <kbd>P</kbd> and write one job on each line. Pip does them from top to bottom. You can type, or click the word buttons. Capital letters don't matter, and if you spell a word wrong he will ask what you meant.</p>
 <h2>Do something</h2>
-<table><thead><tr><th>Write</th><th>Pip will</th></tr></thead><tbody><tr><td><code>go to ember</code></td><td>Drive to the nearest ember. Works with any thing in the list below</td></tr><tr><td><code>go to 28 52</code></td><td>Drive to a spot on the map</td></tr><tr><td><code>go 3</code></td><td>Drive forward 3 steps. One step is 2 squares on the map</td></tr><tr><td><code>back 2</code></td><td>Drive backward 2 steps</td></tr><tr><td><code>left</code> &nbsp;<code>right</code></td><td>Turn</td></tr><tr><td><code>grab</code></td><td>Pick up what is in front</td></tr><tr><td><code>drop</code></td><td>Put it down, or put it in the ship, smelter or radar</td></tr><tr><td><code>bubble</code></td><td>Blow a bubble at the nearest bug</td></tr><tr><td><code>say hello</code></td><td>Talk</td></tr><tr><td><code>wait 2</code></td><td>Wait 2 seconds</td></tr></tbody></table>
+<table><thead><tr><th>Write</th><th>Pip will</th></tr></thead><tbody><tr><td><code>go to ember</code></td><td>Drive to the nearest ember. Works with any thing in the list below</td></tr><tr><td><code>go to 28 52</code></td><td>Drive to a spot on the map</td></tr><tr><td><code>go 3</code></td><td>Drive forward 3 steps. One step is 2 squares on the map</td></tr><tr><td><code>back 2</code></td><td>Drive backward 2 steps</td></tr><tr><td><code>left</code> &nbsp;<code>right</code></td><td>Turn</td></tr><tr><td><code>grab</code></td><td>Pick up what is in front</td></tr><tr><td><code>drop</code></td><td>Put it down, or put it in the ship, smelter or radar</td></tr><tr><td><code>bubble</code></td><td>Blow a bubble at the nearest bug</td></tr><tr><td><code>charge</code></td><td>Fill up his battery. He has to be at the charger</td></tr><tr><td><code>say hello</code></td><td>Talk</td></tr><tr><td><code>wait 2</code></td><td>Wait 2 seconds</td></tr></tbody></table>
 <h2>Things</h2>
-<p><code>ember</code> &nbsp;<code>ore</code> &nbsp;<code>metal</code> &nbsp;<code>part</code> &nbsp;<code>battery</code> &nbsp;<code>ship</code> &nbsp;<code>smelter</code> &nbsp;<code>radar</code> &nbsp;<code>bug</code> &nbsp;<code>me</code></p>
+<p><code>ember</code> &nbsp;<code>ore</code> &nbsp;<code>metal</code> &nbsp;<code>part</code> &nbsp;<code>box</code> &nbsp;<code>battery</code> &nbsp;<code>ship</code> &nbsp;<code>smelter</code> &nbsp;<code>radar</code> &nbsp;<code>charger</code> &nbsp;<code>bug</code> &nbsp;<code>me</code></p>
 <p><code>me</code> is you, so <code>go to me</code> brings Pip to you.</p>
 <h2>Do it again</h2>
 <p>Everything down to <code>end</code> is the part that repeats.</p>
@@ -35,8 +36,17 @@ end</code></pre></div>
   bubble
 end</code></pre></div></div>
 <h3>What Pip can check</h3>
-<table><thead><tr><th>Check</th><th>True when</th></tr></thead><tbody><tr><td><code>bug</code></td><td>A bug is close to Pip</td></tr><tr><td><code>ember</code> <code>ore</code> <code>metal</code> <code>part</code></td><td>There is one left that he can reach</td></tr><tr><td><code>holding</code></td><td>He is carrying something</td></tr><tr><td><code>ship</code> <code>smelter</code> <code>radar</code> <code>me</code></td><td>He is close to it</td></tr></tbody></table>
+<table><thead><tr><th>Check</th><th>True when</th></tr></thead><tbody><tr><td><code>bug</code></td><td>A bug is close to Pip</td></tr><tr><td><code>ember</code> <code>ore</code> <code>metal</code> <code>part</code></td><td>There is one left that he can reach</td></tr><tr><td><code>holding</code></td><td>He is carrying something. <code>holding ember</code> asks what it is</td></tr><tr><td><code>power &lt; 50</code></td><td>His battery is under 50. Compare any numbers with <code>&lt;</code> <code>&gt;</code> <code>=</code></td></tr><tr><td><code>ship</code> <code>smelter</code> <code>radar</code> <code>me</code></td><td>He is close to it</td></tr></tbody></table>
 <p>Put <code>no</code> in front to flip it: <code>until no ember</code>, <code>if no bug</code>.</p>
+<h2>Numbers with names</h2>
+<p>Give a number a name, then use it and change it. While Pip drives, you can watch it change on the screen.</p>
+<pre><code>steps = 1
+repeat 6
+  go steps
+  right
+  steps = steps + 1
+end</code></pre>
+<p>You can use <code>+</code> <code>-</code> and <code>*</code>. <code>say steps</code> makes Pip read the number out.</p>
 <h2>Teach him a new word</h2>
 <p>Pick any name he doesn't know yet. Then use it like the others.</p>
 <pre><code>teach fetch

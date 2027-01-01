@@ -133,6 +133,7 @@ static func item(p, kind):
 			for q in [[0.2, 0.46, -0.14, 0.17], [-0.2, 0.44, 0.08, 0.16], [0.0, 0.58, -0.06, 0.14], [-0.12, 0.24, -0.26, 0.19], [0.27, 0.16, 0.12, 0.15], [-0.25, 0.13, 0.16, 0.14]]: add(g, facet(ball(q[3], 6), 0.45, int(q[0] * 90)), mat("2b2320", 0, 0.95, 0, "rock", 2.4), Vector3(q[0], q[1], q[2]))
 			var l = OmniLight3D.new(); l.light_color = Color("ff7a2a"); l.light_energy = 0.7; l.omni_range = 2.2; l.position.y = 0.7; n.add_child(l)
 		"ore": add(n, facet(ball(0.38, 8), 0.45, 5), mat("6e4530", 0, 0.95, 0, "rock", 1.6), Vector3(0, 0.26, 0), Vector3.ZERO, Vector3(1.1, 0.85, 1)); for q in [[0.2, 0.42, 0.18], [-0.2, 0.36, 0.22], [0.02, 0.5, -0.16]]: add(n, facet(ball(0.12, 5), 0.3), mat("c9a35a", 0.12, 0.3, 0.7), Vector3(q[0], q[1], q[2]))
+		"box": add(n, box(0.66, 0.56, 0.66), panel("8c7a4a", 1.6), Vector3(0, 0.29, 0)); for s in [-1, 1]: add(n, box(0.1, 0.6, 0.7), steel("5f6265", 2.0), Vector3(0.22 * s, 0.3, 0)); add(n, box(0.06, 0.24, 0.02), mat("ffd34d", 0.8), Vector3(0.0, 0.34, 0.345)); add(n, box(0.16, 0.06, 0.02), mat("ffd34d", 0.8), Vector3(0.0, 0.44, 0.345)); add(n, box(0.06, 0.06, 0.02), mat("ffd34d", 0.8), Vector3(0.0, 0.16, 0.345))
 		"metal": for i in range(3): add(n, taper(0.66, 0.2, 0.14, 0.58, 0.14), steel("b9c0c4", 1.5), Vector3(0, 0.08 + (0.15 if i == 2 else 0.0), [-0.12, 0.12, 0.0][i]))
 		"battery": add(n, box(0.5, 0.42, 0.3), mat("3d4238", 0, 0.8, 0.1, "panel", 2.0), Vector3(0, 0.23, 0)); add(n, box(0.52, 0.1, 0.32), hazard(2.2), Vector3(0, 0.3, 0)); add(n, box(0.12, 0.06, 0.02), mat("7fd08a", 1.2), Vector3(0, 0.16, 0.155)); for s in [-1, 1]: add(n, cyl(0.04, 0.04, 0.1, 6), steel("c08a3e"), Vector3(0.14 * s, 0.48, 0))
 		"part":
@@ -174,6 +175,16 @@ static func tower(p):
 	beam(b, Vector3(0, 6.2, 0), Vector3(0, 7.8, 0), 0.04, wh); add(b, ball(0.1, 6), mat("ff4a2e", 2.5), Vector3(0, 7.85, 0)); var sp = node(b, Vector3(0, 6.35, 0), "spin"); add(sp, facet(cyl(0.12, 0.95, 0.35, 10)), panel("cfcdc4", 1.0), Vector3(0, 0, -0.5), Vector3(-PI / 2 + 0.15, 0, 0)); add(sp, box(0.3, 0.3, 0.4), dark()); add(b, facet(cyl(0.05, 0.4, 0.15, 8)), panel("cfcdc4", 1.0), Vector3(-0.35, 5.2, -0.2), Vector3(PI / 2, -1.9, 0))
 	return n
 # silly spiders: round, fuzzy, googly eyed, in odd socks and shoes
+static func lamp(p):   # a plate to drive over, with a light beside it
+	var n = node(p); add(n, cyl(0.95, 0.95, 0.08, 10), steel("6f7376", 1.0), Vector3(0, 0.05, 0)); add(n, cyl(0.7, 0.7, 0.05, 10), dark(), Vector3(0, 0.1, 0))
+	for s in [Vector3(1.05, 0, 1.05)]: add(n, box(0.1, 1.5, 0.1), dark(), s + Vector3(0, 0.7, 0)); add(n, box(0.3, 0.34, 0.3), mat("5b5a48", 0, 0.4), s + Vector3(0, 1.55, 0)); add(n, box(0.38, 0.06, 0.38), dark(), s + Vector3(0, 1.75, 0))
+	var nx = node(n, Vector3.ZERO, "next"); nx.visible = false; add(nx, cyl(0.6, 0.6, 0.05, 10), hot("2f8f9a"), Vector3(0, 0.12, 0))
+	var on = node(n, Vector3.ZERO, "on"); on.visible = false; add(on, cyl(0.7, 0.7, 0.06, 10), hot("ffc93a"), Vector3(0, 0.12, 0)); add(on, box(0.32, 0.36, 0.32), hot("ffd76a"), Vector3(1.05, 1.55, 1.05))
+	var l = OmniLight3D.new(); l.light_color = Color("ffd27a"); l.light_energy = 1.6; l.omni_range = 5.0; l.position = Vector3(0.9, 1.6, 0.9); on.add_child(l); return n
+static func charger(p):
+	var n = node(p); add(n, box(2.0, 0.16, 2.0), mat("77736b", 0, 0.95, 0, "grit", 0.5), Vector3(0, 0.05, 0)); add(n, box(1.0, 1.5, 0.7), panel("8a8d7c", 1.0), Vector3(0, 0.85, 0)); add(n, box(1.04, 0.14, 0.74), hazard(1.2), Vector3(0, 1.35, 0))
+	add(n, box(0.5, 0.3, 0.04), mat("7fd08a", 1.0), Vector3(0, 1.0, 0.36)); beam(n, Vector3(0.5, 1.2, 0), Vector3(0.95, 0.9, 0.2), 0.05, dark()); beam(n, Vector3(0.95, 0.9, 0.2), Vector3(0.8, 0.3, 0.6), 0.05, dark()); add(n, box(0.16, 0.2, 0.16), mat("b0602a", 0, 0.8), Vector3(0.8, 0.25, 0.62))
+	add(n, box(1.7, 0.06, 1.1), mat("1d2c42", 0, 0.25, 0.3, "panel", 2.5), Vector3(0, 2.0, 0), Vector3(0.45, 0, 0)); beam(n, Vector3(0, 1.5, 0), Vector3(0, 2.0, 0), 0.06, dark()); return n
 static func bug(p, k = 0):
 	var n = node(p); var b = node(n, Vector3.ZERO, "body"); var c = ["b98a3a", "5f8f8a", "a9603f"][k % 3]
 	var fur = mat(c, 0, 1.0, 0, "grit", 2.6); var pale = mat(Color(c).lightened(0.4), 0, 1.0, 0, "grit", 2.6); var sock = mat("d8d2c0", 0, 1.0, 0, "cloth", 3.0)

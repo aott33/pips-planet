@@ -1,8 +1,8 @@
 extends Control
 # The radar map. Small in the corner; click it (or press M) for the big one.
 # Coordinates are always positive: the ship sits at 40 40, right is more, up is more.
-const COL = {"ember":"ff7a3c","ore":"c89a62","metal":"d5e2e8","battery":"8fdc8a","part":"f2d265","bug":"e06ad0","ship":"ffffff","smelter":"ff9d3a","radar":"8ed3d8","me":"7fe0ff","pip":"ffb03a"}
-const CALL = {"ember":"Hot ember","ore":"Ore","metal":"Metal","battery":"Battery","part":"Ship part","bug":"Silly bug","ship":"Ship","smelter":"Smelter","radar":"Radar","me":"You","pip":"Pip"}
+const COL = {"box":"d9c27a","charger":"7fd08a","lamp":"6b6a4c","lit":"ffe27a","ember":"ff7a3c","ore":"c89a62","metal":"d5e2e8","battery":"8fdc8a","part":"f2d265","bug":"e06ad0","ship":"ffffff","smelter":"ff9d3a","radar":"8ed3d8","me":"7fe0ff","pip":"ffb03a"}
+const CALL = {"box":"Mystery box","charger":"Charger","lamp":"Lamp","lit":"Lamp","ember":"Hot ember","ore":"Ore","metal":"Metal","battery":"Battery","part":"Ship part","bug":"Silly bug","ship":"Ship","smelter":"Smelter","radar":"Radar","me":"You","pip":"Pip"}
 var g; var big = false; var f; var pick = null; var land; var said: Callable
 static func coord(p): return Vector2i(roundi(p.x) + 40, 40 - roundi(p.z))
 func at(p): return Vector2(p.x + 40, p.z + 40) / 80 * size.x
@@ -21,6 +21,7 @@ func blips():   # only what the radar can see right now
 	var l = []
 	if not g.radar_on(): return l
 	for p in g.places: l.append({"k":p.name, "p":p.pos})
+	for i in g.lamps: l.append({"k":"lit" if i.lit else "lamp", "p":i.pos})
 	for i in g.items: if i.by == null and i.get("seen"): l.append({"k":i.kind, "p":i.pos, "o":i})
 	for b in g.bugs: if b.up < 0 and b.get("seen"): l.append({"k":"bug", "p":b.seen, "o":b})
 	if g.pip: l.append({"k":"pip", "p":g.pip.pos})
@@ -49,9 +50,9 @@ func _draw():
 			match b.k:
 				"me":
 					var d = Vector2(sin(g.me.yaw), cos(g.me.yaw)); var e = Vector2(-d.y, d.x); draw_colored_polygon([p + d * s * 2.0, p - d * s + e * s * 1.2, p - d * s - e * s * 1.2], Color("10181a")); draw_colored_polygon([p + d * s * 1.6, p - d * s * 0.7 + e * s * 0.85, p - d * s * 0.7 - e * s * 0.85], c)
-				"ship", "smelter", "radar": draw_rect(Rect2(p - Vector2.ONE * s * 1.25, Vector2.ONE * s * 2.5), Color("10181a")); draw_rect(Rect2(p - Vector2.ONE * s, Vector2.ONE * s * 2), c)
+				"ship", "smelter", "radar", "charger": draw_rect(Rect2(p - Vector2.ONE * s * 1.25, Vector2.ONE * s * 2.5), Color("10181a")); draw_rect(Rect2(p - Vector2.ONE * s, Vector2.ONE * s * 2), c)
 				_: draw_circle(p, s * 1.2, Color("10181a")); draw_circle(p, s * 0.9, c)
-			if big and b.k in ["ship", "smelter", "radar", "pip", "me"]: draw_string_outline(f, p + Vector2(-60, -14), CALL[b.k], HORIZONTAL_ALIGNMENT_CENTER, 120, 15, 5, Color("10181a")); draw_string(f, p + Vector2(-60, -14), CALL[b.k], HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color("ece7d8"))
+			if big and b.k in ["ship", "smelter", "radar", "charger", "pip", "me"]: draw_string_outline(f, p + Vector2(-60, -14), CALL[b.k], HORIZONTAL_ALIGNMENT_CENTER, 120, 15, 5, Color("10181a")); draw_string(f, p + Vector2(-60, -14), CALL[b.k], HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color("ece7d8"))
 		if big and pick: draw_arc(at(pick.p), 16, 0, TAU, 24, Color("ffffff"), 2.5)
 	draw_rect(r, Color("5b6467"), false, 3)
 func _edge(o, v):   # stop the beam at the side of the map

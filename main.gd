@@ -1,13 +1,14 @@
 extends Node3D
 # Pip's Planet: you are the astronaut, Pip is your robot.
 const Lang = preload("res://lang.gd")
+const Go = preload("res://golang.gd")
 const Look = preload("res://look.gd")
 const Data = preload("res://missions.gd")
 const Ui = preload("res://ui.gd")
 const Sfx = preload("res://sfx.gd")
 const SIZE = 34.0      # island radius in metres
 const STEP = 2.0       # how far "go 1" drives
-const NAMES = {"ember":"hot ember","ore":"ore","metal":"metal","battery":"battery","part":"ship part"}
+const NAMES = {"ember":"hot ember","ore":"ore","metal":"metal","battery":"battery","part":"ship part","box":"mystery box"}
 var ui; var sfx; var cam; var sun; var env; var world; var ball
 var mi = 0; var M = {}; var pal = {}; var noise = FastNoiseLite.new()
 var me = {}; var pip = {}; var who
@@ -15,22 +16,24 @@ var items = []; var places = []; var bugs = []; var solids = []; var puff_mesh =
 var sweep = 0.0; var guide = 0.0; var idle = 0.0; var active = false; var orbit = 2.4; var shot = {}   # active: a mission is under way, so the menu can go back to it. radar beam angle, seconds of arrow left, seconds since the last bit of progress
 var inp = {"move":Vector2.ZERO,"jet":false}; var manual = false   # manual: tests feed inp themselves
 var fuel = 1.0; var yaw = 0.0; var pitch = 0.32; var zoom = 9.0; var clock = 0.0
-var lang = Lang.new(); var running = false; var act = null; var cool = 0.0; var line = -1; var said = 0.0
+var words = Lang.new(); var golang = Go.new(); var lang = words; var threads = []; var lamps = []; var running = false; var act = null; var cool = 0.0; var line = -1; var said = 0.0
 var grid; var won = false; var flying = -1.0; var playing = false; var mark; var arrow; var aim = null
-var save = {"open":0,"done":{},"code":{},"sound":true,"pixels":true,"full":true}; var saving = true; var post
+var save = {"done":{},"code":{},"sound":true,"pixels":true,"full":true}; var saving = true; var post
 
 func _ready():
-	lang.check = check
+	words.check = check; golang.ask = ask
 	if FileAccess.file_exists("user://save.json"):
 		var j = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 		if j is Dictionary: save.merge(j, true)
 		for k in save.code: save.code[k] = str(save.code[k]).replace("crystal", "ember")   # programs saved by version 1.0
+		for d in [save.code, save.done]:   # older saves used mission numbers
+			for k in d.keys(): if k.is_valid_int(): d[["Crash landing","Wake up Pip","Ember hunt","Build the radar","Bug trouble","Islands in the sky","Playground"][clamp(int(k), 0, 6)]] = d[k]; d.erase(k)
 	if not save.full: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	sfx = Sfx.new(); add_child(sfx); sfx.on = save.sound
 	cam = Camera3D.new(); cam.fov = 52; cam.far = 700; add_child(cam)
 	sun = DirectionalLight3D.new(); sun.rotation = Vector3(-0.85, 0.7, 0); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60; sun.light_energy = 0.72; add_child(sun)
 	env = WorldEnvironment.new(); env.environment = Environment.new(); add_child(env)
-	load_mission(int(min(save.open, Data.LIST.size() - 1)))
+	load_mission(next_up())
 	# chunky pixels and fewer colours, like an old PC game. The words on screen stay sharp.
 	var cl = CanvasLayer.new(); cl.layer = 0; add_child(cl); post = ColorRect.new(); post.set_anchors_preset(Control.PRESET_FULL_RECT); post.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(post); post.visible = save.pixels
 	var ps = Shader.new(); ps.code = """shader_type canvas_item;
@@ -43,6 +46,9 @@ void fragment(){ vec2 n = vec2(floor(rows*SCREEN_PIXEL_SIZE.y/SCREEN_PIXEL_SIZE.
 	ui = Ui.new(); ui.g = self; add_child(ui)
 	ui.title()
 
+func next_up():   # the first mission not done yet
+	for i in Data.LIST.size() - 1: if not save.done.has(Data.LIST[i].n): return i
+	return Data.LIST.size() - 1
 func store():
 	if saving: FileAccess.open("user://save.json", FileAccess.WRITE).store_string(JSON.stringify(save))
 
@@ -74,6 +80,7 @@ func load_mission(i):
 	var ship = _place("ship", 0, 0, 2.3, Look.ship(world), {}); ship.node.rotation.y = 0.5
 	for g in M.goals:
 		if g.t == "ship": ship.want[g.item] = g.n
+	lamps = []
 	if M.get("free"): ship.want = {"ember":99,"part":99}
 	if M.has("smelter"): _place("smelter", M.smelter[0], M.smelter[1], 1.5, Look.smelter(world), {"ore":99})
 	if M.has("radar"):
@@ -81,6 +88,12 @@ func load_mission(i):
 		for g in M.goals:
 			if g.t == "build": t.want.metal = g.n
 		t.node.get_node("build").scale = Vector3(1, 0.02, 1)
+	if M.has("charger"): _place("charger", M.charger[0], M.charger[1], 0.9, Look.charger(world), {})
+	for l in M.get("lamps", []):
+		var p = Vector3(l[0], ground(l[0], l[1]), l[1]); var was = lamps.back().pos if lamps else Vector3(M.pip[0], 0, M.pip[1]); var n = Look.lamp(world); n.position = p
+		lamps.append({"pos":p,"node":n,"lit":false})
+		var far = flat(was, p); var k = STEP   # a mark on the ground for every step
+		while k < far - 0.5: var q = was.lerp(p, k / far); Look.add(world, Look.box(0.34, 0.06, 0.34), Look.mat("d9c27a", 0.25), Vector3(q.x, ground(q.x, q.z) + 0.03, q.z)); k += STEP
 	for s in M.get("sky", []):
 		solid(s[0], s[1], s[2], s[3], s[3] - 1.6)
 		var n = Look.node(world, Vector3(s[0], s[3], s[1]))
@@ -95,13 +108,14 @@ func load_mission(i):
 				solid(p[0], p[1], 1.5, y)
 				Look.add(world, Look.facet(Look.cyl(1.9, 1.5, p[2] + 1.0, 9), 0.08, 2), Look.mat(pal.rock, 0, 1.0, 0, "rock", 0.5), Vector3(p[0], y - (p[2] + 1.0) / 2, p[1]))
 			_item(k, Vector3(p[0], y, p[1]))
+	for b in M.get("boxes", []): _item("box", Vector3(b[0], ground(b[0], b[1]), b[1])).inside = b[2]
 	for b in M.get("bugs", []): bugs.append({"home":Vector2(b[0], b[1]),"pos":Vector3(b[0], ground(b[0], b[1]), b[1]),"node":Look.bug(world, bugs.size()),"dir":randf() * TAU,"t":0.0,"flee":0.0,"up":-1.0})
 	_decor()
 	me = _actor("me", Look.astronaut(world), 3.5, 5.5)
 	pip = {}
 	if M.has("pip"):
 		pip = _actor("pip", Look.robot(world), M.pip[0], M.pip[1])
-		pip.on = not M.get("asleep", false)
+		pip.on = not M.get("asleep", false); pip.power = 100.0; pip.yaw = M.get("face", 0.6)
 		pip.label = Label3D.new(); pip.label.billboard = BaseMaterial3D.BILLBOARD_ENABLED; pip.label.font_size = 64; pip.label.outline_size = 22; pip.label.pixel_size = 0.0065; pip.label.no_depth_test = true
 		pip.label.modulate = Color("ffffff"); pip.label.outline_modulate = Color("17343c"); pip.label.visible = false; pip.label.width = 700; pip.label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; pip.label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; pip.node.add_child(pip.label)
 	who = me; guide = 0.0; idle = 0.0; sweep = 0.0
@@ -195,6 +209,9 @@ func _free(x, z, d):
 		if Vector2(x - s.x, z - s.z).length() < s.r + d + 1.4: return false
 	for it in items:
 		if Vector2(x - it.pos.x, z - it.pos.z).length() < d + 2.2: return false
+	for i in lamps.size():   # keep the lamp path clear
+		var a = Vector2(lamps[i].pos.x, lamps[i].pos.z); var b = Vector2(lamps[i - 1].pos.x, lamps[i - 1].pos.z) if i else Vector2(M.pip[0], M.pip[1])
+		if Geometry2D.get_closest_point_to_segment(Vector2(x, z), a, b).distance_to(Vector2(x, z)) < d + 1.8: return false
 	return not M.has("pip") or Vector2(x - M.pip[0], z - M.pip[1]).length() > d + 2.5
 func _decor():
 	var n = 0
@@ -271,12 +288,20 @@ func near_bug(a, r):
 	for b in bugs:
 		if b.up < 0 and flat(b.pos, a.pos) < r: r = flat(b.pos, a.pos); best = b
 	return best
-func check(c):
+func ask(w, a):   # the same questions, from a Go program
+	match w:
+		"bugNear": return check("bug")
+		"power": return check("power")
+		"holding": return check("holding", a[0])
+		"near": return check(a[0]) if place(a[0]) or a[0] in ["me", "bug"] else find(a[0]) != null and flat(find(a[0]).pos, pip.pos) < 4
+	return true if place(a[0]) or a[0] == "me" else bugs.size() > 0 if a[0] == "bug" else find(a[0]) != null
+func check(c, what = null):
 	match c:
+		"power": return int(ceil(pip.power))
 		"bug": return near_bug(pip, 6.0) != null
-		"holding": return pip.hold != null
+		"holding": return pip.hold != null and (what == null or pip.hold.kind == what)
 		"me": return flat(me.pos, pip.pos) < 4
-		"ember", "ore", "metal", "part": return find(c) != null
+		"ember", "ore", "metal", "part", "box": return find(c) != null
 	var p = place(c)
 	return p != null and flat(p.pos, pip.pos) < p.r + 3
 
@@ -295,6 +320,9 @@ func take(a):
 	var it = reach(a)
 	if it == null: return "Nothing here to pick up."
 	if a.kind == "me" and it.kind == "ember": return "Ouch, too hot! That is a job for Pip."
+	if a.kind == "me" and it.kind == "box": return "It is locked. Pip has the key."
+	if it.kind == "box":   # surprise!
+		var n = _item(it.inside, it.pos); n.home = it.home; items.erase(it); it.node.queue_free(); burst(it.pos + Vector3(0, 0.5, 0), "d9c27a", 12); bubble_say("It is %s!" % ("an " + it.inside if it.inside in ["ember", "ore"] else it.inside), 1.6); it = n
 	it.by = a; a.hold = it; sfx.play("grab")
 	return ""
 func put(a):
@@ -339,7 +367,7 @@ func prompt():
 		var p = home_for(me)
 		return "Put it in the " + p.name if p else "Put down"
 	var it = reach(me)
-	if it: return "Too hot! Ask Pip" if it.kind == "ember" else "Pick up " + NAMES[it.kind]
+	if it: return "Too hot! Ask Pip" if it.kind == "ember" else "Locked. Ask Pip" if it.kind == "box" else "Pick up " + NAMES[it.kind]
 	if won and flat(me.pos, Vector3.ZERO) < 7.0: return "Blast off!"
 	if pip and pip.on and flat(me.pos, pip.pos) < 3: return "Talk to Pip"
 	return ""
@@ -349,6 +377,8 @@ func goal_at(g):
 	match g.t:
 		"wake": return [1 if pip.on else 0, 1]
 		"ship": return [place("ship").got.get(g.item, 0), g.n]
+		"lamps": return [lamps.filter(func(l): return l.lit).size(), lamps.size()]
+		"smelt": return [place("smelter").got.get(g.item, 0), g.n]
 		"build": return [place("radar").got.get("metal", 0), g.n]
 	return [0, 1]
 func goals_check():
@@ -357,7 +387,7 @@ func goals_check():
 	for g in M.goals:
 		var a = goal_at(g)
 		if a[0] < a[1]: return
-	won = true; save.done[str(mi)] = true; save.open = max(int(save.open), min(mi + 1, Data.LIST.size() - 1)); store()
+	won = true; save.done[M.n] = true; store()
 	sfx.play("win"); say("You did it! Go to the ship and press E to blast off.")
 func say(t): if ui: ui.toast(t)
 func bubble_say(t, s = 3.5): pip.label.text = t; said = s
@@ -389,7 +419,7 @@ func hint_target():
 	for g in M.goals:
 		var s = goal_at(g); if s[0] >= s[1]: continue
 		var k = {"wake":"battery","build":"metal"}.get(g.t, g.get("item", ""))
-		if k == "ember" and a.kind == "me":
+		if (k == "ember" or M.has("boxes") or M.get("lang") == "go") and a.kind == "me":
 			if running: continue
 			return pip.pos + Vector3(0, 2.4, 0)
 		for kk in [k, "ore"] if k == "metal" else [k]:
@@ -401,12 +431,17 @@ func hint_target():
 
 # ---------- running Pip's program ----------
 func run_pip(src):
-	stop_pip()
+	stop_pip(); lang = speaks(src)
 	if not lang.parse(src): return false
-	lang.begin(); running = true; act = null; cool = 0.0; who = me
+	if lamps:   # every try starts fresh from the same spot
+		for l in lamps: l.lit = false; l.node.get_node("on").visible = false
+		if flat(pip.pos, Vector3(M.pip[0], 0, M.pip[1])) > 0.3: burst(pip.pos + Vector3(0, 0.8, 0), "7ff3ff", 14)
+		pip.pos = Vector3(M.pip[0], 0, M.pip[1]); pip.yaw = M.get("face", 0.6)
+	threads = [{"th":lang.begin(),"act":null}]; running = true; act = null; cool = 0.0; who = me
 	return true
+func speaks(src): return golang if M.get("lang") == "go" or (M.get("free") and "(" in src) else words
 func stop_pip(msg = ""):
-	running = false; act = null; line = -1
+	running = false; act = null; line = -1; threads = []
 	if msg != "" and pip: bubble_say(msg)
 	if ui: ui.ran()
 func _begin(s):
@@ -422,13 +457,13 @@ func _begin(s):
 			elif s.what == "bug":
 				var b = near_bug(pip, 99.0)
 				if b: to = b.pos; r = 1.5
-			elif s.what in ["ship","smelter","radar"]:
+			elif s.what in ["ship","smelter","radar","charger"]:
 				var p = place(s.what)
 				if p: to = p.pos; r = p.r
 			else:
 				var it = find(s.what); act.it = it
 				if it: to = it.pos
-			if to == null: return stop_pip(("No more %ss. All done!" if s.what in ["ember","ore","part","bug"] else "I can't see any %s here.") % s.what)
+			if to == null: return stop_pip(("No more %ss. All done!" if s.what in ["ember","ore","part","bug"] else "No more boxes. All done!" if s.what == "box" else "I can't see any %s here." % s.what).replace("%s", s.what))
 			act.to = to; act.r = r + 1.9 if r > 0 else 1.2; act.path = route(to, r)
 		"go", "back": act.left = s.n * STEP if not s.has("left") else s.left
 		"left", "right": act.a = pip.yaw + (PI / 2 if s.op == "left" else -PI / 2)
@@ -437,6 +472,9 @@ func _begin(s):
 			if e: bubble_say(e, 1.5)
 		"drop": if pip.hold: put(pip)
 		"bubble": blow(pip)
+		"charge":
+			act.ok = check("charger") if place("charger") else false
+			if not act.ok: bubble_say("I have to be at the charger first.", 2)
 		"say": bubble_say(s.text, 2.2)
 		"oops": stop_pip(s.text)
 func _steer(dt, to, speed):   # drive toward a point; true when there
@@ -449,16 +487,31 @@ func _steer(dt, to, speed):   # drive toward a point; true when there
 func _program(dt):
 	cool -= dt
 	if pip.dizzy > 0: return
+	var from = pip.pos; act = threads[0].act
 	if not lang.in_when() and cool <= 0:
 		for w in lang.whens:
-			if check(w.c) != w.no and running:
+			if running and lang.truth(w):
 				var back = act if act != null and act.op in ["goto", "go", "back", "wait"] else null
 				if act != null and back == null: break
 				lang.interrupt(w, back); act = null; cool = 0.6
 				break
+	threads[0].act = act
+	for h in threads.duplicate():   # a Go program can have more than one thing going on at once
+		if not running: return
+		var was = line; act = h.act; _advance(dt, h)
+		if running: h.act = act
+		if running and h != threads[0]: line = was
+	if M.has("power"):
+		pip.power -= flat(from, pip.pos) * M.power
+		if pip.power <= 0: pip.power = 0.0; stop_pip("Out of power! Let me rest in the sun."); sfx.play("oops")
+func _advance(dt, h):
 	if act == null:
-		var s = lang.next()
-		if s.op == "done": return stop_pip("All done!" if said <= 0 else "")
+		var s = lang.next(h.th)
+		if s.op == "spawn": threads.append({"th":s.thread,"act":null}); return
+		if s.op == "done":
+			if h == threads[0]: stop_pip("All done!" if said <= 0 else "")
+			else: threads.erase(h)
+			return
 		_begin(s)
 		if not running: return
 	var a = act; a.t += dt
@@ -473,11 +526,13 @@ func _program(dt):
 			if a.stuck > 2.5: return stop_pip("I am stuck! Can you help?")
 		"go", "back":
 			var s = 1 if a.op == "go" else -1; var p0 = pip.pos
-			move(pip, Vector2(sin(pip.yaw), cos(pip.yaw)) * 4.0 * s, dt)
+			move(pip, Vector2(sin(pip.yaw), cos(pip.yaw)) * min(4.0, max(a.left, 0.001) / dt) * s, dt)
 			var d = flat(p0, pip.pos); a.left -= max(d, dt * 0.6); over = a.left <= 0
 		"left", "right":
 			pip.yaw = rotate_toward(pip.yaw, a.a, dt * 4.0); over = abs(angle_difference(pip.yaw, a.a)) < 0.01
+			if over: pip.yaw = a.a
 		"wait": over = a.t > a.n
+		"charge": pip.power = min(100.0, pip.power + dt * 40) if a.ok else pip.power; over = not a.ok or pip.power >= 100
 		"say": over = a.t > 1.6
 		"tick": over = true
 		_: over = a.t > 0.4
@@ -571,6 +626,11 @@ func sim(dt):
 		me.pos = Vector3(3.5, ground(3.5, 5.5), 5.5); me.vy = 0
 	if pip:
 		if running: _program(dt)
+		elif M.has("power") and pip.power < 35: pip.power += dt * 8
+		for i in lamps.size():   # only the next lamp in line lights up
+			var l = lamps[i]; var turn = not l.lit and (i == 0 or lamps[i - 1].lit)
+			l.node.get_node("next").visible = turn and fmod(clock, 0.8) < 0.5
+			if running and turn and flat(pip.pos, l.pos) < 0.9: l.lit = true; l.node.get_node("on").visible = true; sfx.play("grab"); burst(l.pos + Vector3(0, 0.6, 0), "ffd34d", 10); goals_check()
 		pip.pos.y = ground(pip.pos.x, pip.pos.z); said -= dt
 		if said <= 0: pip.label.text = "" if pip.on else "z z z"
 		_show(pip, dt)

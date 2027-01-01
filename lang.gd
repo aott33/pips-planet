@@ -1,10 +1,10 @@
 extends RefCounted
 # Pip's language. parse() turns text into steps, then next() hands out one step at a time.
-const THINGS = ["ember","ore","metal","battery","part","ship","smelter","radar","me","bug"]
-const CHECKS = ["bug","ember","ore","metal","part","holding","ship","smelter","radar","me"]
-const WORDS = ["go","back","left","right","grab","drop","bubble","say","wait","repeat","until","if","else","when","teach","end"]
+const THINGS = ["ember","ore","metal","battery","part","box","charger","ship","smelter","radar","me","bug"]
+const CHECKS = ["box","charger","bug","ember","ore","metal","part","holding","ship","smelter","radar","me"]
+const WORDS = ["go","back","left","right","grab","drop","bubble","charge","say","wait","repeat","until","if","else","when","teach","end"]
 const SAME = {"forward":"go","move":"go","walk":"go","drive":"go","backward":"back","take":"grab","get":"grab","pick":"grab","put":"drop","zap":"bubble","forever":"repeat","loop":"repeat","otherwise":"else","whenever":"when"}
-const THING_SAME = {"crystal":"ember","crystals":"ember","embers":"ember","ores":"ore","metals":"metal","parts":"part","bugs":"bug","spider":"bug","spiders":"bug","home":"ship","rocket":"ship","radio":"radar","tower":"radar","astronaut":"me"}
+const THING_SAME = {"boxes":"box","crystal":"ember","crystals":"ember","embers":"ember","ores":"ore","metals":"metal","parts":"part","bugs":"bug","spider":"bug","spiders":"bug","home":"ship","rocket":"ship","radio":"radar","tower":"radar","astronaut":"me"}
 const NUMS = ["zero","one","two","three","four","five","six","seven","eight","nine","ten"]
 
 var err = ""
@@ -12,6 +12,8 @@ var err_line = -1
 var root = []
 var whens = []
 var taught = {}
+var vars = {}    # numbers the program has given names to
+var trouble = ""
 var frames = []
 var check: Callable   # asks the game: is this true right now?
 
@@ -39,19 +41,46 @@ func _dist(a, b):
 		p = q
 	return p[b.length()]
 
+# a number, a named number, or a sum of them. Plain numbers stay plain; the rest is worked out while Pip runs.
+func _value(t, lv = 0):
+	if lv == 2:
+		if t.is_empty(): return null
+		if t[0].is_valid_int(): return int(t.pop_front())
+		if t[0] in NUMS: return NUMS.find(t.pop_front())
+		if vars.has(t[0]) or t[0] == "power": return {"v":t.pop_front()}
+		return null
+	var a = _value(t, lv + 1)
+	while a != null and not t.is_empty() and t[0] in (["+", "-"] if lv == 0 else ["*"]):
+		var o = t.pop_front(); var b = _value(t, lv + 1)
+		if b == null: trouble = "There is a number missing after the %s." % o; return a
+		a = {"o":o,"a":a,"b":b}
+	return a
+func work_out(x):
+	if x is int: return x
+	if x.has("v"):
+		if x.v == "power": return check.call("power")
+		if vars[x.v] == null: trouble = "%s doesn't have a number yet. Start with %s = 1." % [x.v, x.v]; return 0
+		return vars[x.v]
+	var a = work_out(x.a); var b = work_out(x.b)
+	return a + b if x.o == "+" else a - b if x.o == "-" else a * b
+func truth(s):   # is this if, until or when true right now?
+	if s.c != "?": return check.call(s.c, s.get("arg")) != s.no
+	var a = work_out(s.l); var b = work_out(s.r)
+	return {"<":a < b,">":a > b,"<=":a <= b,">=":a >= b,"=":a == b,"!=":a != b}[s.o] != s.no
+func watch(_th = null):
+	var out = {}
+	for n in vars: if vars[n] != null: out[n] = vars[n]
+	return out
+
 func _num(t, d):
-	if t.is_empty(): return d
-	var v = -1
-	if t[0].is_valid_int(): v = int(t[0])
-	else: v = NUMS.find(t[0])
-	if v < 0: return d
-	t.pop_front()
+	var v = _value(t)
+	if v == null: return d
 	if not t.is_empty() and t[0] in ["time","times","step","steps"]: t.pop_front()
 	return v
 
 func parse(src: String) -> bool:
-	err = ""; err_line = -1; root = []; whens = []; taught = {}; frames = []
-	var re = RegEx.create_from_string("[a-z]+|\\d+")
+	err = ""; err_line = -1; root = []; whens = []; taught = {}; frames = []; vars = {}; trouble = ""
+	var re = RegEx.create_from_string("[a-z]+|\\d+|[<>=!]=|[<>=+*-]")
 	var rows = src.to_lower().split("\n")
 	var toks = []
 	for r in rows:
@@ -60,6 +89,7 @@ func parse(src: String) -> bool:
 			for m in re.search_all(r): t.append(m.get_string())
 		toks.append(t)
 		if t.size() > 1 and t[0] == "teach": taught[t[1]] = []
+		if t.size() > 1 and t[1] == "=" and t[0].is_valid_identifier() and not t[0] in WORDS and not t[0] in THINGS and t[0] != "power": vars[t[0]] = null
 	var cur = root
 	var open = []
 	for line in range(rows.size()):
@@ -67,6 +97,14 @@ func parse(src: String) -> bool:
 		if "__" in rows[line]: return _fail("Fill in the gap here.", line)
 		while not t.is_empty():
 			var w = t.pop_front()
+			if trouble != "": return _fail(trouble, line)
+			if vars.has(w):
+				if t.is_empty() or t[0] != "=": return _fail("%s is a number. Use it like go %s, or change it like %s = %s + 1." % [w, w, w, w], line)
+				t.pop_front(); var v = _value(t)
+				if v == null: return _fail("%s = what? Put a number after the =." % w, line)
+				cur.append({"op":"set","name":w,"to":v,"line":line}); continue
+			if not t.is_empty() and t[0] == "=": return _fail("%s already means something. Pick another name." % w, line)
+			if not w[0] in "abcdefghijklmnopqrstuvwxyz0123456789": continue
 			if not taught.has(w) and SAME.has(w): w = SAME[w]
 			if w == "turn" and not t.is_empty() and t[0] in ["left","right"]: w = t.pop_front()
 			if w == "go" and t.size() > 1 and t[0] == "to" and t[1].is_valid_int():
@@ -80,13 +118,14 @@ func parse(src: String) -> bool:
 				cur.append({"op":"goto","what":th,"line":line})
 			elif w in ["go","back","wait"]:
 				var n = _num(t, 1)
-				if n > 60: return _fail("%d is too big. Try a smaller number." % n, line)
+				if n is int and n > 60: return _fail("%d is too big. Try a smaller number." % n, line)
 				cur.append({"op":w,"n":n,"line":line})
-			elif w in ["left","right","grab","drop","bubble"]:
+			elif w in ["left","right","grab","drop","bubble","charge"]:
 				cur.append({"op":w,"line":line})
 				if w in ["grab","drop"]: t.clear()
 			elif w == "say":
 				var s = src.split("\n")[line].strip_edges()
+				if t.size() == 1 and vars.has(t[0]) or t == ["power"]: cur.append({"op":"say","n":{"v":t[0]},"line":line}); t.clear(); continue
 				cur.append({"op":"say","text":s.substr(s.find(" ") + 1).left(50) if " " in s else "...","line":line})
 				t.clear()
 			elif w == "repeat":
@@ -98,11 +137,20 @@ func parse(src: String) -> bool:
 				while not t.is_empty() and t[0] in ["no","not","there","is","are","a","the","any","near"]:
 					if t.pop_front() in ["no","not"]: no = not no
 				if t.is_empty(): return _fail("%s what? Try %s bug." % [w, w], line)
-				var c = t.pop_front()
-				c = THING_SAME.get(c, c)
-				if not c in CHECKS: return _fail("Pip can't check for \"%s\".%s" % [c, near_word(c, CHECKS)], line)
+				var left = _value(t); var c = "?"; var cmp = {}
+				if left != null:
+					var o = t.pop_front() if not t.is_empty() else ""
+					o = {"==":"=","is":"=","under":"<","over":">"}.get(o, o)
+					if not o in ["<", ">", "<=", ">=", "=", "!="]: return _fail("Compare it with something, like %s power < 40." % w, line)
+					cmp = {"l":left,"o":o,"r":_value(t)}
+					if cmp.r == null: return _fail("Compare it with a number, like %s power < 40." % w, line)
+				else:
+					c = t.pop_front(); c = THING_SAME.get(c, c)
+				if c == "holding" and not t.is_empty() and THING_SAME.get(t[0], t[0]) in THINGS: cmp = {"arg":THING_SAME.get(t[0], t[0])}; t.pop_front()
+				if c != "?" and not c in CHECKS: return _fail("Pip can't check for \"%s\".%s" % [c, near_word(c, CHECKS)], line)
 				if not t.is_empty() and t[0] in ["near","left","close","then"]: t.pop_front()
 				var s = {"op":w,"c":c,"no":no,"body":[],"alt":[],"line":line}
+				s.merge(cmp)
 				if w == "when":
 					if not open.is_empty(): return _fail("Put when on its own, not inside another block.", line)
 					whens.append(s)
@@ -121,7 +169,9 @@ func parse(src: String) -> bool:
 				if open.is_empty(): return _fail("There is an extra end here.", line)
 				cur = open.pop_back()[1]
 			elif taught.has(w): cur.append({"op":"call","w":w,"line":line})
+			elif not cur.is_empty() and cur.back().line == line and cur.back().op in ["go", "back", "repeat", "wait"]: return _fail("Pip doesn't know \"%s\". If it is a number, start with %s = 1." % [w, w], line)
 			else: return _fail("Pip doesn't know \"%s\".%s" % [w, near_word(w, WORDS + taught.keys())], line)
+	if trouble != "": return _fail(trouble, rows.size() - 1)
 	if not open.is_empty(): return _fail("This %s needs an end." % open.back()[0].op, open.back()[0].line)
 	return true
 
@@ -138,11 +188,13 @@ func _thing(t):
 		return w
 	return "?" + w if to else ""
 
-func begin(): frames = [{"list":root,"i":0,"kind":"","n":0,"s":null}]
+func begin():
+	frames = [{"list":root,"i":0,"kind":"","n":0,"s":null}]
+	return {}
 
 func _push(s, list, kind, n = 0): frames.append({"list":list,"i":0,"kind":kind,"n":n,"s":s})
 
-func in_when():
+func in_when(_th = null):
 	for f in frames:
 		if f.kind == "when": return true
 	return false
@@ -150,8 +202,9 @@ func in_when():
 func interrupt(w, resume):
 	frames.append({"list":w.body,"i":0,"kind":"when","n":0,"s":w,"resume":resume})
 
-func next() -> Dictionary:
+func next(_th = null) -> Dictionary:
 	for guard in range(200):
+		if trouble != "": return {"op":"oops","text":trouble,"line":0}
 		if frames.is_empty(): return {"op":"done"}
 		var f = frames.back()
 		if f.i >= f.list.size():
@@ -160,7 +213,7 @@ func next() -> Dictionary:
 				if f.n != 0:
 					f.i = 0
 					return {"op":"tick","line":f.s.line}
-			elif f.kind == "until" and check.call(f.s.c) == f.s.no:
+			elif f.kind == "until" and not truth(f.s):
 				f.i = 0
 				return {"op":"tick","line":f.s.line}
 			frames.pop_back()
@@ -170,12 +223,21 @@ func next() -> Dictionary:
 		f.i += 1
 		match s.op:
 			"repeat":
-				if s.n != 0: _push(s, s.body, "repeat", s.n)
+				var n = s.n if s.n is int else max(0, work_out(s.n))
+				if n != 0: _push(s, s.body, "repeat", n)
 			"until":
-				if check.call(s.c) == s.no: _push(s, s.body, "until")
-			"if": _push(s, s.body if check.call(s.c) != s.no else s.alt, "if")
+				if not truth(s): _push(s, s.body, "until")
+			"if": _push(s, s.body if truth(s) else s.alt, "if")
 			"call":
 				if frames.size() > 40: return {"op":"oops","text":"%s keeps calling itself forever!" % s.w,"line":s.line}
 				_push(s, taught[s.w], "call")
-			_: return s.duplicate()
+			"set": vars[s.name] = work_out(s.to); return {"op":"tick","line":s.line}
+			_:
+				var d = s.duplicate()
+				if d.has("n") and not d.n is int:
+					d.n = work_out(d.n)
+					if d.op == "say": d.text = str(d.n)
+					elif d.n < 0: d.op = {"go":"back","back":"go"}.get(d.op, d.op); d.n = -d.n
+					d.n = min(d.n, 60)
+				return d
 	return {"op":"tick","line":0}

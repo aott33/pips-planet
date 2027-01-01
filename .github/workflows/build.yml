@@ -15,7 +15,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -36,6 +36,8 @@ jobs:
           unzip -q Godot_v${GODOT}_export_templates.tpz templates/linux_release.x86_64 templates/version.txt
           dest=~/.local/share/godot/export_templates/$(cat templates/version.txt)
           mkdir -p "$dest" && mv templates/* "$dest"/
+      - name: Check that the Go in the game is real Go
+        run: tools/check_go.sh ~/godot/godot
       - name: Play every mission
         run: tools/test.sh ~/godot/godot
       - name: Build the game

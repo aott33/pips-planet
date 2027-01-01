@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From Pip to Go</title><meta name="description" content="How Pip's Planet goes from first words to real Go, one small step at a time.">
+<meta property="og:title" content="From Pip to Go"><meta property="og:description" content="How Pip's Planet goes from first words to real Go, one small step at a time."><meta property="og:image" content="https://aott33.github.io/pips-planet/social.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body>
+<header><a class="name" href="index.html">PIP'S PLANET</a><nav aria-label="Pages"><a href="index.html">Download</a><a href="play.html">How to play</a><a href="words.html">Pip's words</a><a href="go.html" aria-current=page>From Pip to Go</a><a href="missions.html">Make missions</a></nav></header>
+<main>
+
+<h1>From Pip to Go</h1>
+<p>Go is a real language. The goal here is that a kid gets there without noticing a jump. Two rules make that work:</p>
+<ul><li>Each mission is about one main new idea.</li><li>The big ideas show up in Pip's words first. When they come back in Go, only the spelling is new. Part 4 then adds a few that are new in Go, like lists and <code>return</code>.</li></ul>
+<figure class="cam"><figcaption>MISSION 15</figcaption><img src="pairs.webp" width="1600" height="900" alt="The mission page shows the same program in Pip&#39;s words and in Go, side by side" loading=lazy></figure>
+<h2>The path</h2>
+<div class="scroll"><table><thead><tr><th>Mission</th><th>New idea</th></tr></thead><tbody>
+<tr><th colspan="2">Part 1: Pip's words</th></tr><tr><td>1 Crash landing</td><td>Just flying and carrying</td></tr><tr><td>2 Wake up Pip</td><td>Do things in order</td></tr><tr><td>3 Ember hunt</td><td>Do it again: <code>repeat</code></td></tr><tr><td>4 Build the radar</td><td>Keep going: <code>until</code></td></tr><tr><td>5 Bug trouble</td><td>Watch for something: <code>when</code></td></tr><tr><td>6 Islands in the sky</td><td>Your own words: <code>teach</code></td></tr>
+<tr><th colspan="2">Part 2: Bigger ideas</th></tr><tr><td>7 Light the lamps</td><td>Find the pattern</td></tr><tr><td>8 Up and down</td><td>Use one word in two places</td></tr><tr><td>9 The growing path</td><td>A number that changes: <code>steps = steps + 1</code></td></tr><tr><td>10 Mystery boxes</td><td>Choose: <code>if</code> and <code>else</code></td></tr><tr><td>11 Low battery</td><td>Compare numbers: <code>power &lt; 50</code></td></tr>
+<tr><th colspan="2">Part 3: Pip learns Go</th></tr><tr><td>12 A new language</td><td><code>goTo(ember)</code> and <code>grab()</code></td></tr><tr><td>13 Round and round</td><td><code>for range 6 { }</code></td></tr><tr><td>14 As long as it takes</td><td><code>for canSee(ore) { }</code></td></tr><tr><td>15 Boxes again</td><td><code>if { } else { }</code></td></tr><tr><td>16 The shrinking path</td><td><code>steps := 6</code> and <code>steps--</code></td></tr><tr><td>17 Count with me</td><td><code>for i := 1; i &lt;= 6; i++ { }</code></td></tr>
+<tr><th colspan="2">Part 4: Real Go</th></tr><tr><td>18 One word, many jobs</td><td><code>func fetch(what Thing) { }</code></td></tr><tr><td>19 Ask a question</td><td><code>func tired() bool</code> and <code>return</code></td></tr><tr><td>20 The shopping list</td><td><code>[]Thing{ember, part}</code> and <code>range</code></td></tr><tr><td>21 A real Go program</td><td><code>package main</code>, <code>func main()</code> and <code>go watch()</code></td></tr>
+</tbody></table></div>
+<h2>The same thing, twice</h2>
+<div class="duo"><div><h3>Pip's words</h3><pre><code>repeat 4
+  grab
+end</code></pre></div><div><h3>Go</h3><pre><code>for range 4 {
+    grab()
+}</code></pre></div></div>
+<div class="duo"><div><h3>Pip's words</h3><pre><code>until no ore
+  go to ore
+end</code></pre></div><div><h3>Go</h3><pre><code>for canSee(ore) {
+    goTo(ore)
+}</code></pre></div></div>
+<p>Careful with that one. <code>until</code> stops when something is true. <code>for</code> keeps going while something is true.</p>
+<div class="duo"><div><h3>Pip's words</h3><pre><code>steps = 1
+go steps
+steps = steps + 1</code></pre></div><div><h3>Go</h3><pre><code>steps := 1
+forward(steps)
+steps++</code></pre></div></div>
+<div class="duo"><div><h3>Pip's words</h3><pre><code>teach fetch
+  go to ember
+  grab
+end</code></pre></div><div><h3>Go</h3><pre><code>func fetch(what Thing) {
+    goTo(what)
+    grab()
+}</code></pre></div></div>
+<div class="duo"><div><h3>Pip's words</h3><pre><code>when bug
+  bubble
+end</code></pre></div><div><h3>Go</h3><pre><code>go watch()
+
+func watch() {
+    for {
+        if bugNear() {
+            bubble()
+        }
+    }
+}</code></pre></div></div>
+<h2>What Pip can do in Go</h2>
+<table><thead><tr><th>Write</th><th>Pip will</th></tr></thead><tbody><tr><td><code>goTo(ember)</code></td><td>Drive to the nearest one</td></tr><tr><td><code>goToSpot(28, 52)</code></td><td>Drive to a spot on the map</td></tr><tr><td><code>forward(3)</code> <code>back(2)</code></td><td>Drive that many steps</td></tr><tr><td><code>turnLeft()</code> <code>turnRight()</code></td><td>Turn</td></tr><tr><td><code>grab()</code> <code>drop()</code></td><td>Pick up, put down</td></tr><tr><td><code>bubble()</code> <code>charge()</code></td><td>Blow a bubble, fill his battery</td></tr><tr><td><code>say(&quot;hi&quot;)</code> <code>wait(2)</code></td><td>Talk, wait 2 seconds</td></tr></tbody></table>
+<table><thead><tr><th>Ask</th><th>The answer</th></tr></thead><tbody><tr><td><code>canSee(ore)</code></td><td>true if there is one he can reach</td></tr><tr><td><code>holding(ember)</code></td><td>true if that is what he is carrying</td></tr><tr><td><code>near(ship)</code></td><td>true if he is close to it</td></tr><tr><td><code>bugNear()</code></td><td>true if a bug is close</td></tr><tr><td><code>power()</code></td><td>a number from 0 to 100</td></tr></tbody></table>
+<h2>Is it really Go?</h2>
+<p>Yes. Pip knows a small part of the language, but what he runs is the real thing. Every answer in the game is checked with the actual Go compiler whenever the game is built. He is strict like Go too: a name you make but never use is a mistake, and so is the wrong kind of brackets. He just explains it more kindly.</p>
+<p>Two shortcuts help beginners. Until the last mission, Pip lets you leave out <code>package main</code> and <code>func main()</code>. And things like <code>ember</code> and <code>goTo</code> are ready-made for him, so they only work in this game.</p>
+<p>He doesn't know everything. Structs, maps, channels, <code>switch</code> and most of Go's library are not in the game yet.</p>
+<h2>For grown-ups</h2>
+<ul><li>If a Go mission feels too hard, go back and replay the matching one from part 2. Boxes again is Mystery boxes in new clothes.</li><li>The Playground understands both languages, so it is a good place to mess around.</li><li>When all 21 are done, a good next step is <a href="https://go.dev/tour/">A Tour of Go</a>, sitting together.</li></ul>
+</main>
+<footer>Free and open source, <a href="https://github.com/aott33/pips-planet">on GitHub</a>, under the MIT licence. Inspired by Colobot. No Colobot code, art or text is used. Made with Godot Engine.</footer>
+</body></html>

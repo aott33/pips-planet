@@ -23,9 +23,26 @@ end
 
 ![Pip's program open beside the game](docs/code.webp)
 
-Early missions start with the program partly written. Later ones give you a blank page.
+Each part starts with the program partly written. Later missions give you a blank page.
 
-## Three planets, six missions
+## All the way to real Go
+
+21 missions in four parts. Each is about one main idea. The big ones come in Pip's words first and then again in Go:
+
+| Part | Ideas |
+|---|---|
+| 1. Pip's words | order, repeat, until, when, teach |
+| 2. Bigger ideas | patterns, variables, if and else, comparing |
+| 3. Pip learns Go | `goTo(ember)`, `for range 6 { }`, `if { } else { }`, `steps := 6` |
+| 4. Real Go | `func`, `return`, lists, `package main`, `go watch()` |
+
+![A Go program beside the game](docs/go.webp)
+
+Pip runs a small part of real Go. Every answer in the game is checked with the actual Go compiler.
+
+![Lighting lamps along a growing path, with the steps variable on screen](docs/lamps.webp)
+
+## Places to go
 
 | Red Desert | Moss Valley | Frozen Moon |
 |---|---|---|
@@ -78,7 +95,8 @@ Open `project.godot` in Godot 4.4 or newer.
 | File | What it holds |
 |---|---|
 | `missions.gd` | the missions, as plain data. Start here. |
-| `lang.gd` | Pip's language |
+| `lang.gd` | Pip's own words |
+| `golang.gd` | Pip's Go |
 | `main.gd` | the world, the astronaut and Pip |
 | `look.gd` | shapes and textures, all made by code |
 | `ui.gd`, `sfx.gd` | screens and sounds |
@@ -87,6 +105,12 @@ Play every mission automatically and check they can all be won:
 
 ```
 tools/test.sh /path/to/godot
+```
+
+Check that the Go in the game is real Go (needs Go 1.22 or newer):
+
+```
+tools/check_go.sh /path/to/godot
 ```
 
 Build the Linux program (needs the Godot export templates):

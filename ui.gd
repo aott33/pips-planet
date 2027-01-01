@@ -1,12 +1,13 @@
 extends CanvasLayer
 const Data = preload("res://missions.gd")
 const Lang = preload("res://lang.gd")
+const Go = preload("res://golang.gd")
 const Map = preload("res://map.gd")
 var mini_map; var big; var big_m; var big_t
 const INK = Color("b9f0c4"); const DARK = Color("06110b"); const PLATE = Color("08140e"); const LINE = Color("1d5233"); const TEAL = Color("2f7d4e"); const RED = Color("74e898"); const SAND = Color("9fd8ae"); const SUN = Color("f2b84b"); const KEY = Color("10281a")
 var g; var root; var coding = false; var paused = false
 var f1; var f2; var fb; var th
-var top; var use_box; var use_l; var jet; var keys; var msg; var msg_t = 0.0; var card; var code_p; var ed; var err; var go_b; var words; var mini; var mini_l; var hinted = 0; var talk
+var top; var use_box; var use_l; var jet; var keys; var msg; var msg_t = 0.0; var card; var code_p; var ed; var err; var go_b; var words; var mini; var mini_l; var hinted = 0; var talk; var pw; var isgo = false; var hls = {}
 
 func font(n, big = false):
 	var f = load("res://fonts/%s.woff2" % n)
@@ -63,20 +64,26 @@ func _hud():
 	mini_map = Map.new(); mini_map.g = g; mini_map.f = fb; root.add_child(mini_map); mini_map.position = Vector2(12, 58); mini_map.size = Vector2(176, 176); mini_map.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	big = panel(root, PLATE, 16, 16, 12); var bv = vb(big, 8); var bh = hb(bv, 12); var bl = label(bh, "Map", 26, INK, f2); bl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; btn(bh, "Close", func(): big_map(false), null, DARK, 18)
 	big_m = Map.new(); big_m.g = g; big_m.f = fb; big_m.big = true; big_m.custom_minimum_size = Vector2(560, 560); bv.add_child(big_m); big_m.said = _picked; big_t = label(bv, "", 19, INK, fb); big.visible = false
+	pw = panel(root, Color(0.03, 0.075, 0.05, 0.78), 14, 10, 6); var ph = hb(pw, 8); label(ph, "Pip", 15, INK, fb); var pb = ProgressBar.new(); pb.custom_minimum_size = Vector2(112, 18); pb.add_theme_font_size_override("font_size", 14); pb.add_theme_stylebox_override("background", sb(DARK, 4, 0, 0)); pb.add_theme_stylebox_override("fill", sb(Color("3f9a58"), 4, 0, 0)); pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ph.add_child(pb); pw.position = Vector2(12, 242)
 	talk = panel(root, Color(0.03, 0.085, 0.055, 0.9), 16, 14, 6); label(talk, "", 20, INK, fb); talk.visible = false
 func hud(b):
+	if not b or not g.M.has("power"): pw.visible = false
+	else: pw.visible = true
 	for n in [top, use_box, keys, jet]: n.visible = b
 func refresh():   # new mission loaded
 	if not ed: return
 	mini_map.paint(); big_m.land = mini_map.land; big_m.pick = null
-	hinted = 0; ed.text = g.save.code.get(str(g.mi), g.M.get("start", "")); ed.clear_undo_history(); err.text = ""
+	hinted = 0; ed.text = g.save.code.get(g.M.n, g.M.get("start", "")); ed.clear_undo_history(); err.text = ""
 	for c in words.get_children(): c.queue_free()
 	for w in g.M.get("words", "").split(",", false):
-		btn(words, w, add_word.bind(w), Color("d39a83") if w in ["repeat","until","if","else","when","teach"] else Color("a9bcbc"))
+		btn(words, w, add_word.bind(w), Color("d39a83") if w.get_slice(" ", 0) in ["repeat","until","if","else","when","teach","for","func","return"] else Color("a9bcbc"))
 	var things = ["ship"]
 	for k in g.M.items: if k != "battery" and not k in things: things.push_front(k)
 	for k in ["smelter", "radar"]: if g.M.has(k): things.append(k)
 	if g.M.has("bugs"): things.append("bug")
+	if g.M.has("charger"): things.append("charger")
+	if g.M.has("things"): things = Array(g.M.things.split(",", false))
+	isgo = g.M.get("lang") == "go"; _tongue(); pw.visible = g.M.has("power")
 	if g.M.has("words"): for w in things: btn(words, w, add_thing.bind(w), Color("d8bd74"))
 	var row = keys.get_child(0); row.add_theme_constant_override("separation", 22)
 	for c in row.get_children(): row.remove_child(c); c.queue_free()
@@ -113,15 +120,19 @@ func tick():
 	if s != last:   # the list lives on the F1 page, so say how it is going when something changes
 		if not g.won:
 			for i in range(s.size()):
-				if i < last.size() and s[i] != last[i]: toast("%s:  %s" % [g.M.goals[i].text, "done!" if s[i][0] >= s[i][1] else "%d of %d" % s[i]])
+				if i < last.size() and s[i][0] > last[i][0]: toast("%s:  %s" % [g.M.goals[i].text, "done!" if s[i][0] >= s[i][1] else "%d of %d" % s[i]])
 		last = s
 	mini.visible = g.running and not coding
 	if mini.visible:
 		var out = ""; var rows = ed.text.split("\n")
 		for i in range(rows.size()):
-			var r = rows[i].replace("[", "(").replace("  ", "    ")
+			var r = rows[i].replace("\t", "  ").replace("[", "[lb]").replace("  ", "    ")
 			out += ("[bgcolor=#1d5233] %s [/bgcolor]" % r if i == g.line else " " + r + " ") + ("\n" if i < rows.size() - 1 else "")
-		if mini_l.text != out: mini_l.text = out
+		if g.threads:
+			var w = g.lang.watch(g.threads[0].th)
+			for n in w: if not w[n] is Array: out += "\n[color=#f2b84b] %s = %s[/color]" % [n, w[n]]
+		if mini_l.text != out: mini_l.text = out; mini.reset_size(); place(mini, Control.PRESET_TOP_RIGHT, Vector2(-16, 16))
+	if pw.visible: pw.get_child(0).get_child(1).value = g.pip.power; pw.get_child(0).get_child(1).modulate = Color(1, 0.5, 0.4) if g.pip.power < 30 else Color.WHITE
 	if coding: _mark(g.line if g.running else -1, LINE)
 func toast(t): msg.get_child(0).text = t; msg.reset_size(); place(msg, Control.PRESET_CENTER_TOP, Vector2(0, 108)); msg_t = 4.0; msg.visible = true
 func busy(): return coding or card != null or big.visible
@@ -134,7 +145,7 @@ func big_map(on):
 	big_m.pick = null; _picked(null); big.reset_size(); big.position = Vector2(max(8, (root.size.x - (510 if coding else 0) - big.size.x) / 2), (root.size.y - big.size.y) / 2)
 func _picked(b):
 	if b == null: big_t.text = "Click something on the map to see where it is." if g.radar_on() else "This map needs a working radar."; return
-	var c = Map.coord(b.p); big_t.text = "%s is at  %d %d" % [Map.CALL[b.k], c.x, c.y] + ("        Pip:  go to %d %d" % [c.x, c.y] if g.pip and b.k != "pip" else "")
+	var c = Map.coord(b.p); big_t.text = "%s is at  %d %d" % [Map.CALL[b.k], c.x, c.y] + (("        Pip:  goToSpot(%d, %d)" if isgo else "        Pip:  go to %d %d") % [c.x, c.y] if g.pip and b.k != "pip" else "")
 
 # ---------- big cards ----------
 func close(): if card: card.queue_free(); card = null; paused = false; menu = false; feed = null
@@ -143,6 +154,7 @@ func _card(w):
 	var c = CenterContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); card.add_child(c)
 	var p = panel(c, PLATE, 26, 34, 26); p.custom_minimum_size.x = w; var s = p.get_theme_stylebox("panel"); s.border_color = TEAL; s.set_border_width_all(3)
 	return vb(p, 12)
+func _pp(p): var n = panel(p, Color("050d08"), 4, 14, 8); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; return n
 func mission():   # F1
 	if not g.playing: return
 	if coding: close_code()
@@ -152,38 +164,44 @@ func mission():   # F1
 		for x in g.M.goals:
 			var a = g.goal_at(x); var h = hb(q, 12); var d = a[0] >= a[1]
 			var b = panel(h, Color("3f7a45") if d else SAND, 8, 10, 2); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; label(b, "Done" if d else "%d/%d" % [a[0], a[1]], 18, Color.WHITE if d else DARK, fb); label(h, x.text, 19, INK, fb)
+	for q in g.M.get("pairs", []):   # the same thing in Pip's words and in Go
+		var bx = hb(v, 12)
+		for k in 2:
+			var pn = vb(_pp(bx), 2); label(pn, ["Pip's words", "Go"][k], 15, [SAND, SUN][k], fb); label(pn, q[k].replace("\t", "    "), 17, INK, fb)
 	if g.M.has("new"): label(panel(v, KEY, 16, 20, 10), g.M.new, 18, SUN, null, true).custom_minimum_size.x = 600
-	var ct = HFlowContainer.new(); ct.add_theme_constant_override("h_separation", 24); ct.add_theme_constant_override("v_separation", 8); v.add_child(ct); ct.custom_minimum_size.x = 640
+	var ct = HFlowContainer.new(); ct.visible = g.mi < 6 or g.M.get("free", false); ct.add_theme_constant_override("h_separation", 24); ct.add_theme_constant_override("v_separation", 8); v.add_child(ct); ct.custom_minimum_size.x = 640
 	for k in controls(): var kh = hb(ct, 8); cap(kh, k[0], 15); label(kh, {"Use":"Pick up, put down, get in","Tell Pip":"Tell Pip what to do","Drive Pip":"Drive Pip yourself","Bubble":"Blow a bubble","Map":"Open the big map"}.get(k[1], k[1]), 17)
 	var hint = label(v, "Hint: " + g.M.tip, 18, SUN, null, true); hint.custom_minimum_size.x = 640; hint.visible = false
 	var r = hb(v, 10); btn(r, "Let's go!", close, RED, DARK, 26).grab_focus(); btn(r, "Hint", func(): hint.visible = true)
-	if g.M.get("arrow", "always") != "always" and not g.M.get("free"): btn(r, "Show me", func(): g.guide = 20.0; close(); toast("Follow the arrow. It will not stay long!"))
+	if not ct.visible: btn(r, "Controls", func(): ct.visible = not ct.visible)
+	if g.M.get("arrow", "always") != "always" and not g.M.get("free") and not g.M.has("lamps"): btn(r, "Show me", func(): g.guide = 20.0; close(); toast("Follow the arrow. It will not stay long!"))
 	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH) and not DisplayServer.tts_get_voices().is_empty(): btn(r, "Read it to me", func(): DisplayServer.tts_stop(); DisplayServer.tts_speak(g.M.story + " " + g.M.get("new", ""), DisplayServer.tts_get_voices_for_language("en")[0] if DisplayServer.tts_get_voices_for_language("en").size() else DisplayServer.tts_get_voices()[0].id))
 	btn(r, "Start again", func(): close(); g.load_mission(g.mi); mission())
 	btn(r, "Main menu", title)
 # ---------- main menu: a computer terminal ----------
-var menu = false; var sel = 0; var rows = []; var feed; var file; var go_l; var fade
+var menu = false; var scroll; var sel = 0; var rows = []; var feed; var file; var go_l; var fade
 func dim(a): fade.color.a = a
 func dots(a, b, n): return a + " " + ".".repeat(max(2, n - a.length() - b.length())) + " " + b
 func title():
 	if coding: close_code()
-	if fade.color.a > 0 or g.flying >= 0: g.flying = -1.0; g.active = false; g.load_mission(int(g.save.open)); dim(0)
+	if fade.color.a > 0 or g.flying >= 0: g.flying = -1.0; g.active = false; g.load_mission(g.next_up()); dim(0)
 	g.sfx.thrust(false); g.playing = false; hud(false); mini.visible = false; big.visible = false; g.store()
-	close(); menu = true; paused = true; rows = []; sel = g.mi if g.active else int(g.save.open)
+	close(); menu = true; paused = true; rows = []; sel = g.mi if g.active else g.next_up()
 	card = Control.new(); card.set_anchors_preset(Control.PRESET_FULL_RECT); root.add_child(card)
 	var back = Control.new(); back.set_anchors_preset(Control.PRESET_FULL_RECT); card.add_child(back)
 	var mg = MarginContainer.new(); mg.set_anchors_preset(Control.PRESET_FULL_RECT); card.add_child(mg); for k in ["left", "right"]: mg.add_theme_constant_override("margin_" + k, 36)
 	mg.add_theme_constant_override("margin_top", 16); mg.add_theme_constant_override("margin_bottom", 18)
 	var v = vb(mg, 10); var top_h = hb(v); var nm = label(top_h, "PIP'S PLANET", 42, RED, f2); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label(top_h, "Mission computer\n%d of %d missions done" % [g.save.done.size(), Data.LIST.size() - 1], 17, SAND).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label(top_h, "Mission computer\n%d of %d missions done" % [Data.LIST.filter(func(m): return g.save.done.has(m.n)).size(), Data.LIST.size() - 1], 17, SAND).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var rule = ColorRect.new(); rule.color = TEAL; rule.custom_minimum_size.y = 2; v.add_child(rule)
 	var cols = hb(v, 28); cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var l = vb(cols, 2); l.custom_minimum_size.x = 470; var was = ""
+	scroll = ScrollContainer.new(); scroll.custom_minimum_size.x = 490; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; cols.add_child(scroll)
+	var l = vb(scroll, 1); l.custom_minimum_size.x = 470; var was = ""
 	for i in range(Data.LIST.size()):
-		var m = Data.LIST[i]; var pn = "Free play" if m.get("free") else Data.PLANETS[m.p].name
+		var m = Data.LIST[i]; var pn = m.get("part", was if was != "" else "Missions")
 		if pn != was: was = pn; var hd = label(l, pn.to_upper(), 21, SUN, f2); hd.custom_minimum_size.y = 42; hd.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		var st = "paused" if g.active and i == g.mi else ("done" if g.save.done.has(str(i)) else ("next" if i == int(g.save.open) and not m.get("free") else ""))
-		var b = Button.new(); b.focus_mode = Control.FOCUS_NONE; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 42; b.add_theme_font_override("font", fb); b.add_theme_font_size_override("font_size", 19); b.text = dots("%s %s" % [str(i + 1) if not m.get("free") else "*", m.n], st, 32) if st else "%s %s" % [str(i + 1) if not m.get("free") else "*", m.n]
+		var st = "paused" if g.active and i == g.mi else ("done" if g.save.done.has(m.n) else ("next" if i == g.next_up() and not m.get("free") else ""))
+		var b = Button.new(); b.focus_mode = Control.FOCUS_NONE; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 36; b.add_theme_font_override("font", fb); b.add_theme_font_size_override("font_size", 18); b.text = dots("%s %s" % [str(i + 1) if not m.get("free") else "*", m.n], st, 34) if st else "%s %s" % [str(i + 1) if not m.get("free") else "*", m.n]
 		b.pressed.connect(func(): g.sfx.play("click", -14); if sel == i: start() else: choose(i)); l.add_child(b); rows.append(b)
 	var r = vb(cols, 12); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	feed = Control.new(); feed.size_flags_vertical = Control.SIZE_EXPAND_FILL; r.add_child(feed)
@@ -206,11 +224,15 @@ func choose(i):
 	for k in range(rows.size()):
 		var on = k == i; for s in ["normal", "hover", "pressed"]: rows[k].add_theme_stylebox_override(s, sb(RED if on else (LINE if s != "normal" else Color(0, 0, 0, 0)), 2, 12, 4))
 		for c in ["font_color", "font_hover_color", "font_pressed_color"]: rows[k].add_theme_color_override(c, DARK if on else INK)
+	_show_row.call_deferred()
 	for c in file.get_children(): file.remove_child(c); c.queue_free()
 	label(file, m.n, 28, RED, f2); label(file, m.story, 17, INK, null, true).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for q in m.goals: label(file, "> " + q.text, 17, SUN)
 	go_l = btn(file, "", start, RED, DARK, 24); go_l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; go_l.text = "Back to game" if g.active and i == g.mi else "Start mission" if not m.get("free") else "Start playing"
 	if not g.active and Data.LIST[g.mi].p != m.p: g.load_mission(i); card.get_child(0).queue_redraw()   # point the camera at that planet
+func _show_row():
+	for i in 2: await get_tree().process_frame
+	if menu and is_instance_valid(scroll) and sel < rows.size(): scroll.scroll_vertical = int(rows[sel].position.y - scroll.size.y * 0.5)
 func start():
 	if g.active and sel == g.mi: resume()
 	else: play(sel)
@@ -221,9 +243,10 @@ func feed_offset(z):   # slide the picture so it sits inside the camera window
 	return Vector2(-d.x, d.y) * m
 func full(): g.save.full = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED; g.store(); DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 func play(i): close(); dim(0); g.load_mission(i); g.playing = true; g.active = true; hud(true); g.yaw = PI + 0.55; mission()
+func _part(m): return ": ".join(Array(m.get("part", "these missions").split("   ")))
 func finished():
 	var v = _card(600); var end = g.mi >= Data.LIST.size() - 2
-	label(v, "Home at last!" if end else "Blast off!", 48, INK, f2); label(v, "You finished every mission. The Playground is all yours." if end else "%s is done. Next stop: %s." % [g.M.n, Data.LIST[g.mi + 1].n], 22, INK, null, true).custom_minimum_size.x = 520
+	label(v, "Home at last!" if end else "Blast off!", 48, INK, f2); label(v, "You finished every mission, and you can write real Go! The Playground is all yours." if end else ("You finished all of %s!\nNext: %s." % [_part(g.M), _part(Data.LIST[g.mi + 1])] if _part(g.M) != _part(Data.LIST[g.mi + 1]) else "%s is done. Next stop: %s." % [g.M.n, Data.LIST[g.mi + 1].n]), 22, INK, null, true).custom_minimum_size.x = 520
 	var h = hb(v); btn(h, "Playground" if end else "Next mission", play.bind(g.mi + 1), RED, DARK, 26).grab_focus(); btn(h, "Main menu", title)
 
 # ---------- telling Pip what to do ----------
@@ -236,7 +259,12 @@ func _code():
 	var hl = CodeHighlighter.new(); hl.number_color = Color("e6c46a"); hl.symbol_color = INK; hl.function_color = INK; hl.member_variable_color = INK
 	for w in Lang.WORDS: hl.add_keyword_color(w, Color("e88a68") if w in ["repeat","until","if","else","when","teach","end"] else Color("8ccfd0"))
 	for w in Lang.THINGS: hl.add_keyword_color(w, Color("e6c46a"))
-	ed.syntax_highlighter = hl; v.add_child(ed); ed.text_changed.connect(func(): g.save.code[str(g.mi)] = ed.text; if ed.text != keep: err.text = ""; _mark(-1, LINE)); ed.gui_input.connect(_ed_key)
+	var hg = CodeHighlighter.new(); hg.number_color = Color("e6c46a"); hg.symbol_color = INK; hg.function_color = Color("8ccfd0"); hg.member_variable_color = INK
+	for w in Go.KEYS: hg.add_keyword_color(w, Color("e88a68"))
+	for w in Go.THINGS: hg.add_keyword_color(w, Color("e6c46a"))
+	for w in Go.TYPES: hg.add_keyword_color(w, Color("b9a4e0"))
+	hg.add_color_region("//", "", Color("5f9a72"), true); hg.add_color_region("\"", "\"", Color("c9d98a"))
+	hls = {false:hl, true:hg}; v.add_child(ed); ed.text_changed.connect(func(): g.save.code[g.M.n] = ed.text; if ed.text != keep: err.text = ""; if g.M.get("free") and isgo != ("(" in ed.text): isgo = not isgo; _tongue(); _mark(-1, LINE)); ed.gui_input.connect(_ed_key)
 	err = label(v, "", 17, Color("f0a184"), fb, true)
 	var h = hb(v, 8); go_b = btn(h, "Go, Pip!", run, RED, DARK, 26); go_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; btn(h, "Undo", func(): ed.undo()); btn(h, "Delete line", del_line); 
 	var h2 = hb(v, 8); btn(h2, "Help me", helpme); btn(h2, "Clear", func(): ed.select_all(); ed.delete_selection(); ed.grab_focus()); btn(h2, "Close", close_code)
@@ -246,6 +274,7 @@ func open_code():
 	if g.running: g.stop_pip()
 	coding = true; code_p.visible = true; hud(false); g.who = g.pip; ed.grab_focus(); ed.set_caret_line(ed.get_line_count() - 1); ed.set_caret_column(99); _gap()
 func close_code(): coding = false; code_p.visible = false; g.who = g.me; hud(true); g.store(); ed.release_focus()
+func _tongue(): ed.syntax_highlighter = hls[isgo]; ed.indent_use_spaces = not isgo; ed.indent_size = 2; ed.add_theme_font_size_override("font_size", 18 if isgo else 21)
 func run():
 	if ed.text.strip_edges() == "": err.text = "Add some words first."; return
 	if g.run_pip(ed.text): close_code()
@@ -259,8 +288,9 @@ func helpme():
 	else: err.text = g.M.get("nudge", g.M.tip) if hinted % 2 == 0 else g.M.tip
 	keep = ed.text
 func _fill(t): ed.select_all(); ed.insert_text_at_caret(t)
-func _gap():   # select the first gap, so typing or tapping fills it
-	for i in range(ed.get_line_count()):
+func _gap(from = 0):   # select the next gap, so typing or tapping fills it
+	for n in range(ed.get_line_count()):
+		var i = (n + from) % ed.get_line_count()
 		var k = ed.get_line(i).find("____")
 		if k >= 0: ed.select(i, k, i, k + 4); ed.grab_focus(); return
 func _mark(l, c): for i in range(ed.get_line_count()): ed.set_line_background_color(i, c if i == l else Color(0, 0, 0, 0))
@@ -270,28 +300,67 @@ func del_line():
 	if ed.get_line_count() == 1: ed.set_line(0, "")
 	else: ed.remove_line_at(l)
 	ed.end_complex_operation(); ed.grab_focus(); ed.text_changed.emit()
+# what each Go button types. ____ is a gap to fill in, and a line ending in { brings its } along
+const GO = {"goTo":"goTo(____)","forward":"forward(____)","for range":"for range ____ {","for canSee":"for canSee(____) {","if holding":"if holding(____) {","if":"if ____ {","if bugNear":"if bugNear() {","for":"for {",
+	"for steps > 0":"for steps > 0 {","steps :=":"steps := ____","steps--":"steps--","for i":"for i := ____; i <= ____; i++ {","func":"func ____() {","fetch":"fetch(____)","return":"return ____","power":"power() < ____","jobs :=":"jobs := []Thing{____, ____}","for jobs":"for _, job := range jobs {","go watch":"go watch()"}
+func _inside():   # on a line that opens a block, the next word belongs inside it
+	var l = ed.get_caret_line(); var t = ed.get_line(l); var first = t.strip_edges().get_slice(" ", 0)
+	if not (t.strip_edges().ends_with("{") if isgo else first in ["repeat","until","if","else","when","teach"]) or ed.has_selection(): return
+	var ind = t.left(t.length() - t.strip_edges(true, false).length()) + ("\t" if isgo else "  ")
+	if l + 1 >= ed.get_line_count() or ed.get_line(l + 1).strip_edges() != "": ed.set_caret_column(t.length()); ed.insert_text_at_caret("\n" + ind)
+	ed.set_caret_line(l + 1); ed.set_caret_column(99)
+func add_go(w):
+	if w != "else" and w != "power": _inside()
+	var l = ed.get_caret_line(); var t = ed.get_line(l); var s = GO.get(w, w + "()")
+	ed.begin_complex_operation()
+	if w == "else":   # goes onto the next }
+		while l < ed.get_line_count() and ed.get_line(l).strip_edges() != "}": l += 1
+		if l < ed.get_line_count(): t = ed.get_line(l); ed.set_line(l, t + " else {\n" + t.replace("}", "\t\n") + t); l += 1
+		else: err.text = "else comes after an if. Add the if first."; keep = ed.text
+	elif w == "power" or ed.has_selection() and not s.ends_with("{") and ed.get_selected_text() == "____" and t.strip_edges() != "____": ed.insert_text_at_caret(s)
+	else:
+		if w == "func" and g.M.has("outline") and "what Thing" in g.M.outline: s = "func ____(what Thing) {"
+		if w == "func" and g.M.has("outline") and ") bool" in g.M.outline: s = "func ____() bool {"
+		var ind = t.left(t.length() - t.lstrip("\t").length()); var free = t.strip_edges() in ["", "____"]
+		if s.begins_with("func"): ind = ""
+		ed.deselect(); ed.select(l, 0, l, t.length())
+		ed.insert_text_at_caret(("" if free else t + "\n") + ind + s + ("\n" + ind + "\t\n" + ind + "}" if s.ends_with("{") else ""))
+		l += (0 if free else 1) + (1 if s.ends_with("{") else 0)
+	ed.end_complex_operation(); ed.deselect(); ed.set_caret_line(min(l, ed.get_line_count() - 1)); ed.set_caret_column(99); ed.grab_focus(); ed.text_changed.emit()
+	if "____" in s: _gap(max(0, l - 1))
 const OPENS = {"repeat":"repeat 4","until":"until no ember","if":"if bug","when":"when bug","teach":"teach fetch"}
 func add_word(w):
+	if isgo: return add_go(w)
+	if w != "else" and w != "teach" and w != "when": _inside()
 	var l = ed.get_caret_line(); var t = ed.get_line(l); var ind = t.left(t.length() - t.lstrip(" ").length()); var s
 	var own = w == "when" or w == "teach"
 	if own: ind = ""
 	if w == "else": ind = ind.left(max(0, ind.length() - 2))
-	s = OPENS.get(w, {"go to":"go to ember","go":"go 1","back":"back 1","say":"say hello","wait":"wait 1"}.get(w, w))
-	if w == "until" and not g.M.items.has("ember"): s = "until no ore"
+	s = OPENS.get(w, {"go to":"go to ember","go":"go 1","back":"back 1","say":"say hello","wait":"wait 1","steps =":"steps = 1","steps + 1":"steps = steps + 1","if holding":"if holding ember","if power":"if power < 50"}.get(w, w))
+	if w == "until" and not g.M.items.has("ember"): s = "until no box" if g.M.has("boxes") else "until no ore"
 	if w == "go to" and not g.M.items.has("ember"): s = "go to ore"
-	if g.M.get("help", "answer") != "answer": s = {"go to":"go to ____","until":"until ____","if":"if ____","when":"when ____","repeat":"repeat ____","teach":"teach ____"}.get(w, s)
+	if g.M.get("help", "answer") != "answer": s = {"go to":"go to ____","until":"until ____","if":"if ____","when":"when ____","repeat":"repeat ____","teach":"teach ____","if holding":"if holding ____","if power":"if power < ____"}.get(w, s)
 	elif w == "repeat": s = "repeat ____" if g.M.has("start") else s
 	ed.begin_complex_operation()
 	var gap = t.strip_edges() == "____"
 	ed.select(l, 0, l, t.length()); var at = l + (0 if t.strip_edges() == "" or gap else 1)
 	var body = ("" if at == l else t + "\n") + ind + s
-	if OPENS.has(w): body += "\n" + ind + "  \n" + ind + "end"
+	var opens = OPENS.has(w) or w.begins_with("if ")
+	if opens: body += "\n" + ind + "  \n" + ind + "end"
 	if w == "else": body += "\n" + ind + "  "
 	ed.insert_text_at_caret(body); ed.end_complex_operation()
-	at += 1 if OPENS.has(w) or w == "else" else 0
+	at += 1 if opens or w == "else" else 0
 	ed.set_caret_line(at); ed.set_caret_column(ed.get_line(at).length()); ed.grab_focus(); ed.text_changed.emit(); if "____" in s or gap: _gap()
-func add_thing(w):   # swaps the thing on this line, or the nearest line above that has one
-	var re = RegEx.create_from_string("^(\\s*(?:go to|until(?: no)?|if(?: no)?|when))\\s.*"); var l = ed.get_caret_line()
+func add_thing(w):
+	if ed.has_selection() and ed.get_selected_text() == "____": ed.insert_text_at_caret(w); ed.grab_focus(); ed.text_changed.emit(); _gap(ed.get_caret_line()); return
+	if isgo:   # swap what is in the brackets on this line
+		var l = ed.get_caret_line(); var rg = RegEx.create_from_string("(goTo|canSee|near|holding|fetch)\\([^()]*\\)"); var t = ed.get_line(l)
+		if rg.search(t): ed.set_line(l, rg.sub(t, "$1(" + w + ")")); ed.set_caret_column(99); ed.grab_focus(); ed.text_changed.emit()
+		else: err.text = "Add goTo first, then pick %s." % w; keep = ed.text
+		return
+	_swap_thing(w)
+func _swap_thing(w):   # swaps the thing on this line, or the nearest line above that has one
+	var re = RegEx.create_from_string("^(\\s*(?:go to|until(?: no)?|if(?: no)?(?: holding)?|when))\\s.*"); var l = ed.get_caret_line()
 	while l >= 0 and not re.search(ed.get_line(l) + " "): l -= 1
 	if l < 0: err.text = "Add go to first, then pick %s." % w; return
 	var m = re.search(ed.get_line(l) + " "); ed.begin_complex_operation(); ed.set_line(l, m.get_string(1) + " " + w); ed.end_complex_operation()
@@ -300,6 +369,11 @@ func add_thing(w):   # swaps the thing on this line, or the nearest line above t
 func _ed_key(e):
 	if e is InputEventKey and e.pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER] and not e.ctrl_pressed:
 		var t = ed.get_line(ed.get_caret_line()); var first = t.strip_edges().get_slice(" ", 0)
+		if isgo:   # a { brings its } along when one is missing
+			var ind = t.left(t.length() - t.lstrip("\t").length()); var opens = t.strip_edges().ends_with("{") and ed.get_caret_column() >= t.length()
+			if opens and ed.text.count("{") > ed.text.count("}"): ed.insert_text_at_caret("\n" + ind + "\t\n" + ind + "}"); ed.set_caret_line(ed.get_caret_line() - 1); ed.set_caret_column(99)
+			else: ed.insert_text_at_caret("\n" + ind + ("\t" if opens else ""))
+			root.get_viewport().set_input_as_handled(); return
 		ed.insert_text_at_caret("\n" + t.left(t.length() - t.lstrip(" ").length()) + ("  " if first in ["repeat","until","if","else","when","teach"] else "")); root.get_viewport().set_input_as_handled()
 func _input(e):
 	if not (e is InputEventKey and e.pressed and not e.echo): return

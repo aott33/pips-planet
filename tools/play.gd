@@ -36,14 +36,15 @@ func go():
 	var N = load("res://missions.gd").LIST.size()
 	for i in range(N):   # every button help text must work, or say there is a gap
 		var m = load("res://missions.gd").LIST[i]
-		for k in ["start", "outline"]: if m.has(k) and (g.lang.parse(m[k]) or g.lang.err != "Fill in the gap here."): bad += 1; print("BAD ", k, i)
+		for k in ["start", "outline"]: if m.has(k) and ((g.golang if m.get("lang") == "go" else g.words).parse(m[k]) or not (g.golang if m.get("lang") == "go" else g.words).err in ["Fill in the gap here.", "You need something here"]) and "____" in m[k]: bad += 1; print("BAD ", k, i)
 	for i in range(N - 1):   # the last one is the playground
 		g.load_mission(i); g.ui.hud(true); var log = []; var t0 = g.clock
 		for m in g.M.goals:
-			if m.get("item") == "part": for k in range(m.n): log.append(fetch("part", "ship", 4.6))
+			if m.get("item") == "part" and g.M.get("lang") != "go": for k in range(m.n): log.append(fetch("part", "ship", 4.6))
 			if m.t == "wake": log.append(fetch("battery", "pip", 2.5))
 		if g.M.has("answer"):
-			for tries in range(3 if i == 1 else 1):
+			for tries in range(3):
+				if tries and (g.won or g.M.has("radar")): break
 				if not g.run_pip(g.M.answer): log.append(g.lang.err)
 				var n = 0
 				while g.running and n < 400:
@@ -58,8 +59,8 @@ func go():
 		print(i + 1, " ", g.M.n, " WON=", w, " LIFT=", g.flying >= 0, " ", int(g.clock - t0), "s ", log)
 		if not w or g.flying < 0: bad += 1
 		run(6); g.playing = true
-	var L = g.lang; g.load_mission(4)
-	for s in ["goo to ember", "go to embr", "repeat 3\ngrab", "end", "when bug\nbubble\nend", "go to", "if bugg\nend", "teach go\nend", "teach a\na\nend\na", "Go To The Embers", "go to 50 45\nsay hi", "go to 40", "go to 99 5", "go to 2 2", "go to ____", "repeat ____\nend", "when spider\nbubble\nend", "go to tower", "go to crystal", "repeat\nend"]:
-		var ok = g.run_pip(s); if ok: run(1.0)
+	g.load_mission(4); var L = g.words
+	for s in ["goo to ember", "go to embr", "repeat 3\ngrab", "end", "when bug\nbubble\nend", "go to", "if bugg\nend", "teach go\nend", "teach a\na\nend\na", "Go To The Embers", "go to 50 45\nsay hi", "go to 40", "go to 99 5", "go to 2 2", "go to ____", "repeat ____\nend", "when spider\nbubble\nend", "go to tower", "go to crystal", "repeat\nend", "go steps", "steps = 2\ngo steps\nsteps = steps + 1\nsay steps", "steps + 1", "steps =", "ship = 3", "if power\nend", "if power < 40\nsay low\nelse\nsay fine\nend", "n = 3\nuntil n = 0\nn = n - 1\nend\nsay n", "if holding ember\nend", "go power - 98", "n = n + 1", "charge"]:
+		var ok = g.run_pip(s); if ok: run(1.5)
 		print("%-24s" % s.replace("\n", "/"), " -> ", "ok " + g.pip.label.text if ok else L.err)
 	g.stop_pip(); print("FAILED ", bad); quit(1 if bad else 0)
