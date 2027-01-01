@@ -270,15 +270,15 @@ func del_line():
 	if ed.get_line_count() == 1: ed.set_line(0, "")
 	else: ed.remove_line_at(l)
 	ed.end_complex_operation(); ed.grab_focus(); ed.text_changed.emit()
-const OPENS = {"repeat":"repeat 4","until":"until no crystal","if":"if bug","when":"when bug","teach":"teach fetch"}
+const OPENS = {"repeat":"repeat 4","until":"until no ember","if":"if bug","when":"when bug","teach":"teach fetch"}
 func add_word(w):
 	var l = ed.get_caret_line(); var t = ed.get_line(l); var ind = t.left(t.length() - t.lstrip(" ").length()); var s
 	var own = w == "when" or w == "teach"
 	if own: ind = ""
 	if w == "else": ind = ind.left(max(0, ind.length() - 2))
-	s = OPENS.get(w, {"go to":"go to crystal","go":"go 1","back":"back 1","say":"say hello","wait":"wait 1"}.get(w, w))
-	if w == "until" and not g.M.items.has("crystal"): s = "until no ore"
-	if w == "go to" and not g.M.items.has("crystal"): s = "go to ore"
+	s = OPENS.get(w, {"go to":"go to ember","go":"go 1","back":"back 1","say":"say hello","wait":"wait 1"}.get(w, w))
+	if w == "until" and not g.M.items.has("ember"): s = "until no ore"
+	if w == "go to" and not g.M.items.has("ember"): s = "go to ore"
 	if g.M.get("help", "answer") != "answer": s = {"go to":"go to ____","until":"until ____","if":"if ____","when":"when ____","repeat":"repeat ____","teach":"teach ____"}.get(w, s)
 	elif w == "repeat": s = "repeat ____" if g.M.has("start") else s
 	ed.begin_complex_operation()

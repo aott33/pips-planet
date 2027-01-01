@@ -1,10 +1,10 @@
 extends RefCounted
 # Pip's language. parse() turns text into steps, then next() hands out one step at a time.
-const THINGS = ["crystal","ore","metal","battery","part","ship","smelter","radar","me","bug"]
-const CHECKS = ["bug","crystal","ore","metal","part","holding","ship","smelter","radar","me"]
+const THINGS = ["ember","ore","metal","battery","part","ship","smelter","radar","me","bug"]
+const CHECKS = ["bug","ember","ore","metal","part","holding","ship","smelter","radar","me"]
 const WORDS = ["go","back","left","right","grab","drop","bubble","say","wait","repeat","until","if","else","when","teach","end"]
 const SAME = {"forward":"go","move":"go","walk":"go","drive":"go","backward":"back","take":"grab","get":"grab","pick":"grab","put":"drop","zap":"bubble","forever":"repeat","loop":"repeat","otherwise":"else","whenever":"when"}
-const THING_SAME = {"crystals":"crystal","ores":"ore","metals":"metal","parts":"part","bugs":"bug","spider":"bug","spiders":"bug","home":"ship","rocket":"ship","radio":"radar","tower":"radar","astronaut":"me"}
+const THING_SAME = {"crystal":"ember","crystals":"ember","embers":"ember","ores":"ore","metals":"metal","parts":"part","bugs":"bug","spider":"bug","spiders":"bug","home":"ship","rocket":"ship","radio":"radar","tower":"radar","astronaut":"me"}
 const NUMS = ["zero","one","two","three","four","five","six","seven","eight","nine","ten"]
 
 var err = ""
@@ -76,7 +76,7 @@ func parse(src: String) -> bool:
 			var th = _thing(t) if w == "go" else ""
 			if w == "go" and th != "":
 				if th.begins_with("?"):
-					return _fail("Go to what? Try go to crystal." if th == "?" else "Pip can't go to \"%s\".%s" % [th.substr(1), near_word(th.substr(1), THINGS)], line)
+					return _fail("Go to what? Try go to ember." if th == "?" else "Pip can't go to \"%s\".%s" % [th.substr(1), near_word(th.substr(1), THINGS)], line)
 				cur.append({"op":"goto","what":th,"line":line})
 			elif w in ["go","back","wait"]:
 				var n = _num(t, 1)

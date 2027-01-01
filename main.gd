@@ -7,7 +7,7 @@ const Ui = preload("res://ui.gd")
 const Sfx = preload("res://sfx.gd")
 const SIZE = 34.0      # island radius in metres
 const STEP = 2.0       # how far "go 1" drives
-const NAMES = {"crystal":"hot crystal","ore":"ore","metal":"metal","battery":"battery","part":"ship part"}
+const NAMES = {"ember":"hot ember","ore":"ore","metal":"metal","battery":"battery","part":"ship part"}
 var ui; var sfx; var cam; var sun; var env; var world; var ball
 var mi = 0; var M = {}; var pal = {}; var noise = FastNoiseLite.new()
 var me = {}; var pip = {}; var who
@@ -24,6 +24,7 @@ func _ready():
 	if FileAccess.file_exists("user://save.json"):
 		var j = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 		if j is Dictionary: save.merge(j, true)
+		for k in save.code: save.code[k] = str(save.code[k]).replace("crystal", "ember")   # programs saved by version 1.0
 	if not save.full: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	sfx = Sfx.new(); add_child(sfx); sfx.on = save.sound
 	cam = Camera3D.new(); cam.fov = 52; cam.far = 700; add_child(cam)
@@ -73,7 +74,7 @@ func load_mission(i):
 	var ship = _place("ship", 0, 0, 2.3, Look.ship(world), {}); ship.node.rotation.y = 0.5
 	for g in M.goals:
 		if g.t == "ship": ship.want[g.item] = g.n
-	if M.get("free"): ship.want = {"crystal":99,"part":99}
+	if M.get("free"): ship.want = {"ember":99,"part":99}
 	if M.has("smelter"): _place("smelter", M.smelter[0], M.smelter[1], 1.5, Look.smelter(world), {"ore":99})
 	if M.has("radar"):
 		var t = _place("radar", M.radar[0], M.radar[1], 0.5, Look.tower(world), {"metal":3})
@@ -275,7 +276,7 @@ func check(c):
 		"bug": return near_bug(pip, 6.0) != null
 		"holding": return pip.hold != null
 		"me": return flat(me.pos, pip.pos) < 4
-		"crystal", "ore", "metal", "part": return find(c) != null
+		"ember", "ore", "metal", "part": return find(c) != null
 	var p = place(c)
 	return p != null and flat(p.pos, pip.pos) < p.r + 3
 
@@ -293,7 +294,7 @@ func reach(a):
 func take(a):
 	var it = reach(a)
 	if it == null: return "Nothing here to pick up."
-	if a.kind == "me" and it.kind == "crystal": return "Ouch, too hot! That is a job for Pip."
+	if a.kind == "me" and it.kind == "ember": return "Ouch, too hot! That is a job for Pip."
 	it.by = a; a.hold = it; sfx.play("grab")
 	return ""
 func put(a):
@@ -338,7 +339,7 @@ func prompt():
 		var p = home_for(me)
 		return "Put it in the " + p.name if p else "Put down"
 	var it = reach(me)
-	if it: return "Too hot! Ask Pip" if it.kind == "crystal" else "Pick up " + NAMES[it.kind]
+	if it: return "Too hot! Ask Pip" if it.kind == "ember" else "Pick up " + NAMES[it.kind]
 	if won and flat(me.pos, Vector3.ZERO) < 7.0: return "Blast off!"
 	if pip and pip.on and flat(me.pos, pip.pos) < 3: return "Talk to Pip"
 	return ""
@@ -388,7 +389,7 @@ func hint_target():
 	for g in M.goals:
 		var s = goal_at(g); if s[0] >= s[1]: continue
 		var k = {"wake":"battery","build":"metal"}.get(g.t, g.get("item", ""))
-		if k == "crystal" and a.kind == "me":
+		if k == "ember" and a.kind == "me":
 			if running: continue
 			return pip.pos + Vector3(0, 2.4, 0)
 		for kk in [k, "ore"] if k == "metal" else [k]:
@@ -427,7 +428,7 @@ func _begin(s):
 			else:
 				var it = find(s.what); act.it = it
 				if it: to = it.pos
-			if to == null: return stop_pip(("No more %ss. All done!" if s.what in ["crystal","ore","part","bug"] else "I can't see any %s here.") % s.what)
+			if to == null: return stop_pip(("No more %ss. All done!" if s.what in ["ember","ore","part","bug"] else "I can't see any %s here.") % s.what)
 			act.to = to; act.r = r + 1.9 if r > 0 else 1.2; act.path = route(to, r)
 		"go", "back": act.left = s.n * STEP if not s.has("left") else s.left
 		"left", "right": act.a = pip.yaw + (PI / 2 if s.op == "left" else -PI / 2)

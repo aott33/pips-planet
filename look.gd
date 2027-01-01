@@ -77,6 +77,9 @@ static func facet(mesh, jit = 0.0, sd = 0):
 static func beam(p, a, c, r, m):
 	var l = add(p, cyl(r, r, a.distance_to(c), 5), m, (a + c) / 2); l.quaternion = Quaternion(Vector3.UP, (c - a).normalized()); return l
 
+static func hot(c):   # glows the same colour in sun or shade
+	if not mats.has("hot" + c): var m = StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; var q = Color(c); m.albedo_color = Color(q.r * 1.7, q.g * 1.7, q.b * 1.7); mats["hot" + c] = m
+	return mats["hot" + c]
 # orange outside, yellow inside, hanging down from the nozzle
 static func jetfire(p, r, h):
 	for q in [["ff6a14", 1.0, 1.0], ["ffb52e", 0.66, 0.72], ["fff0b0", 0.36, 0.42]]:
@@ -124,10 +127,11 @@ static func robot(p):
 static func item(p, kind):
 	var n = node(p)
 	match kind:
-		"crystal":
-			add(n, facet(ball(0.34, 7), 0.4, 2), mat("4a403a", 0, 0.95, 0, "rock", 2.0), Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(1, 0.5, 1))
-			for d in [[0, 0, 0.1, 1.0], [0.17, 0.05, 0.5, 0.66], [-0.16, -0.06, -0.45, 0.74], [0.03, -0.17, 0.2, 0.55], [-0.04, 0.17, -0.2, 0.6]]:
-				var g = node(n, Vector3(d[0], 0.06, d[1])); g.rotation = Vector3(d[1] * 2, d[2] * 3, -d[2]); g.scale = Vector3.ONE * d[3]; add(g, facet(cyl(0.12, 0.14, 0.5, 6)), mat("d1481f", 0.75, 0.25), Vector3(0, 0.25, 0)); add(g, facet(cyl(0.14, 0.0, 0.24, 6)), mat("f09a4a", 1.1, 0.25), Vector3(0, 0.62, 0))
+		"ember":   # a lump of glowing coal: bright inside, black crust on top
+			var g = node(n); g.scale = Vector3.ONE * 0.74
+			add(g, facet(ball(0.33, 8), 0.3, 4), hot("f2500f"), Vector3(0, 0.3, 0), Vector3.ZERO, Vector3(1.08, 0.92, 1)); add(g, facet(ball(0.2, 7), 0.3, 2), hot("ff8a1e"), Vector3(0.08, 0.42, 0.14))
+			for q in [[0.2, 0.46, -0.14, 0.17], [-0.2, 0.44, 0.08, 0.16], [0.0, 0.58, -0.06, 0.14], [-0.12, 0.24, -0.26, 0.19], [0.27, 0.16, 0.12, 0.15], [-0.25, 0.13, 0.16, 0.14]]: add(g, facet(ball(q[3], 6), 0.45, int(q[0] * 90)), mat("2b2320", 0, 0.95, 0, "rock", 2.4), Vector3(q[0], q[1], q[2]))
+			var l = OmniLight3D.new(); l.light_color = Color("ff7a2a"); l.light_energy = 0.7; l.omni_range = 2.2; l.position.y = 0.7; n.add_child(l)
 		"ore": add(n, facet(ball(0.38, 8), 0.45, 5), mat("6e4530", 0, 0.95, 0, "rock", 1.6), Vector3(0, 0.26, 0), Vector3.ZERO, Vector3(1.1, 0.85, 1)); for q in [[0.2, 0.42, 0.18], [-0.2, 0.36, 0.22], [0.02, 0.5, -0.16]]: add(n, facet(ball(0.12, 5), 0.3), mat("c9a35a", 0.12, 0.3, 0.7), Vector3(q[0], q[1], q[2]))
 		"metal": for i in range(3): add(n, taper(0.66, 0.2, 0.14, 0.58, 0.14), steel("b9c0c4", 1.5), Vector3(0, 0.08 + (0.15 if i == 2 else 0.0), [-0.12, 0.12, 0.0][i]))
 		"battery": add(n, box(0.5, 0.42, 0.3), mat("3d4238", 0, 0.8, 0.1, "panel", 2.0), Vector3(0, 0.23, 0)); add(n, box(0.52, 0.1, 0.32), hazard(2.2), Vector3(0, 0.3, 0)); add(n, box(0.12, 0.06, 0.02), mat("7fd08a", 1.2), Vector3(0, 0.16, 0.155)); for s in [-1, 1]: add(n, cyl(0.04, 0.04, 0.1, 6), steel("c08a3e"), Vector3(0.14 * s, 0.48, 0))

@@ -13,8 +13,8 @@ when bug
   bubble
 end
 
-until no crystal
-  go to crystal
+until no ember
+  go to ember
   grab
   go to ship
   drop
@@ -29,14 +29,14 @@ Early missions start with the program partly written. Later ones give you a blan
 
 | Red Desert | Moss Valley | Frozen Moon |
 |---|---|---|
-| ![Pip carrying a hot crystal](docs/pip.webp) | ![Three googly-eyed bugs in front of a radar tower](docs/bugs.webp) | ![The astronaut flying between floating islands](docs/moon.webp) |
+| ![Pip carrying a hot ember](docs/pip.webp) | ![Three googly-eyed bugs in front of a radar tower](docs/bugs.webp) | ![The astronaut flying between floating islands](docs/moon.webp) |
 | Find the lost ship parts and wake up Pip | Build a radar, and mind the silly bugs | Fly between floating islands |
 
 ## Build a radar, get a map
 
 Click anything the radar can see to get its coordinates. Pip can drive to them: `go to 28 52`.
 
-![The radar map with a crystal selected](docs/map.webp)
+![The radar map with an ember selected](docs/map.webp)
 
 ## Then blast off
 

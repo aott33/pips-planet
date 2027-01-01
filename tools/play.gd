@@ -59,7 +59,7 @@ func go():
 		if not w or g.flying < 0: bad += 1
 		run(6); g.playing = true
 	var L = g.lang; g.load_mission(4)
-	for s in ["goo to crystal", "go to cristal", "repeat 3\ngrab", "end", "when bug\nbubble\nend", "go to", "if bugg\nend", "teach go\nend", "teach a\na\nend\na", "Go To The Crystals", "go to 50 45\nsay hi", "go to 40", "go to 99 5", "go to 2 2", "go to ____", "repeat ____\nend", "when spider\nbubble\nend", "go to tower", "repeat\nend"]:
+	for s in ["goo to ember", "go to embr", "repeat 3\ngrab", "end", "when bug\nbubble\nend", "go to", "if bugg\nend", "teach go\nend", "teach a\na\nend\na", "Go To The Embers", "go to 50 45\nsay hi", "go to 40", "go to 99 5", "go to 2 2", "go to ____", "repeat ____\nend", "when spider\nbubble\nend", "go to tower", "go to crystal", "repeat\nend"]:
 		var ok = g.run_pip(s); if ok: run(1.0)
 		print("%-24s" % s.replace("\n", "/"), " -> ", "ok " + g.pip.label.text if ok else L.err)
 	g.stop_pip(); print("FAILED ", bad); quit(1 if bad else 0)

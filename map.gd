@@ -1,8 +1,8 @@
 extends Control
 # The radar map. Small in the corner; click it (or press M) for the big one.
 # Coordinates are always positive: the ship sits at 40 40, right is more, up is more.
-const COL = {"crystal":"ff7a3c","ore":"c89a62","metal":"d5e2e8","battery":"8fdc8a","part":"f2d265","bug":"e06ad0","ship":"ffffff","smelter":"ff9d3a","radar":"8ed3d8","me":"7fe0ff","pip":"ffb03a"}
-const CALL = {"crystal":"Hot crystal","ore":"Ore","metal":"Metal","battery":"Battery","part":"Ship part","bug":"Silly bug","ship":"Ship","smelter":"Smelter","radar":"Radar","me":"You","pip":"Pip"}
+const COL = {"ember":"ff7a3c","ore":"c89a62","metal":"d5e2e8","battery":"8fdc8a","part":"f2d265","bug":"e06ad0","ship":"ffffff","smelter":"ff9d3a","radar":"8ed3d8","me":"7fe0ff","pip":"ffb03a"}
+const CALL = {"ember":"Hot ember","ore":"Ore","metal":"Metal","battery":"Battery","part":"Ship part","bug":"Silly bug","ship":"Ship","smelter":"Smelter","radar":"Radar","me":"You","pip":"Pip"}
 var g; var big = false; var f; var pick = null; var land; var said: Callable
 static func coord(p): return Vector2i(roundi(p.x) + 40, 40 - roundi(p.z))
 func at(p): return Vector2(p.x + 40, p.z + 40) / 80 * size.x
