@@ -18,7 +18,7 @@ var inp = {"move":Vector2.ZERO,"jet":false}; var manual = false   # manual: test
 var fuel = 1.0; var yaw = 0.0; var pitch = 0.32; var zoom = 9.0; var clock = 0.0
 var words = Lang.new(); var golang = Go.new(); var lang = words; var threads = []; var lamps = []; var running = false; var act = null; var cool = 0.0; var line = -1; var said = 0.0
 var grid; var won = false; var flying = -1.0; var playing = false; var mark; var arrow; var aim = null
-var save = {"done":{},"code":{},"sound":true,"pixels":true,"full":true}; var saving = true; var post
+var save = {"done":{},"code":{},"sound":true,"pixels":true,"full":true}; var saving = true; var post; var up
 
 func _ready():
 	words.check = check; golang.ask = ask
@@ -43,6 +43,7 @@ void fragment(){ vec2 n = vec2(floor(rows*SCREEN_PIXEL_SIZE.y/SCREEN_PIXEL_SIZE.
  int x = int(c.x)%4; int y = int(c.y)%4; int b[16] = {0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5}; float d = (float(b[y*4+x])+0.5)/16.0-0.5;
  COLOR = vec4(floor(k*31.0+d*0.9+0.5)/31.0, 1.0); }"""
 	var pm = ShaderMaterial.new(); pm.shader = ps; post.material = pm
+	up = load("res://update.gd").new(); add_child(up)
 	ui = Ui.new(); ui.g = self; add_child(ui)
 	ui.title()
 

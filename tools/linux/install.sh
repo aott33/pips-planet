@@ -6,7 +6,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
-app="$data/pips-planet"; menu="$data/applications/pips-planet.desktop"; icons="$data/icons/hicolor"
+app="$data/pips-planet"; menu="$data/applications/pips-planet.desktop"; icons="$data/icons/hicolor"; cmd="$HOME/.local/bin/pips-planet"
 refresh() {   # most desktops notice by themselves, this just makes it quicker
   if command -v update-desktop-database > /dev/null; then update-desktop-database -q "$data/applications" || true; fi
   if command -v gtk-update-icon-cache > /dev/null; then gtk-update-icon-cache -q -t -f "$icons" || true; fi
@@ -15,6 +15,7 @@ refresh() {   # most desktops notice by themselves, this just makes it quicker
 if [ "${1:-}" = "--remove" ]; then
   rm -f "$menu" "$icons/256x256/apps/pips-planet.png" "$icons/scalable/apps/pips-planet.svg"
   rm -f "$app/PipsPlanet" "$app/install.sh" "$app/pips-planet.png" "$app/pips-planet.svg" "$app/README.txt" "$app/LICENSE.txt"
+  if [ "$(readlink "$cmd" || true)" = "$app/PipsPlanet" ]; then rm -f "$cmd"; fi
   rm -rf "$app/licences"; rmdir "$app" 2> /dev/null || true
   refresh; echo "Pip's Planet is out of your applications. Your progress is kept."; exit 0
 fi
@@ -39,5 +40,7 @@ Categories=Game;KidsGame;
 Keywords=robot;coding;kids;space;
 StartupWMClass=Pip's Planet
 END
+mkdir -p "$HOME/.local/bin"   # so typing pips-planet starts it too
+if [ -L "$cmd" ] || [ ! -e "$cmd" ]; then ln -sfn "$app/PipsPlanet" "$cmd"; fi
 refresh
 echo "Done! Pip's Planet is in your applications. You can delete the folder you downloaded."

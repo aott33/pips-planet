@@ -11,14 +11,21 @@
 <p><a class="btn" href="https://github.com/aott33/pips-planet/releases/latest/download/PipsPlanet-linux.tar.gz">Download for Linux</a><span class="after">64-bit, about 26 MB</span></p>
 <figure class="cam"><figcaption>CAMERA 1 &nbsp; RED DESERT</figcaption><img src="hero.webp" width="1600" height="900" alt="An astronaut and Pip the robot beside their ship in a red desert"></figure>
 <h2>Get it running</h2>
-<p>There is nothing to install. Open a terminal where the file was saved and run:</p>
+<p>The quick way. Paste this into a terminal:</p>
+<pre><code>curl -fsSL https://aott33.github.io/pips-planet/get.sh | bash</code></pre>
+<p>It puts the game in your applications, with its icon. It doesn't need a password. You can <a href="get.sh">read the script</a> first.</p>
+<p>Or use the Download button, open a terminal where the file was saved and run:</p>
 <pre><code>tar xzf PipsPlanet-linux.tar.gz
 cd PipsPlanet
 ./PipsPlanet</code></pre>
 <h3>Add it to your applications</h3>
-<p>On the game's main menu, click <b>Add to apps</b>. Pip's Planet then shows up with your other applications, with its own icon, and you can delete the folder you downloaded. It doesn't need a password.</p>
+<p>The quick way has already done this. If you used the Download button, click <b>Add to apps</b> on the game's main menu. Pip's Planet then shows up with your other applications, with its own icon, and you can delete the folder you downloaded. It doesn't need a password.</p>
 <p>Prefer the terminal? Run <code>./install.sh</code> in the same folder. To take it out again, run <code>~/.local/share/pips-planet/install.sh --remove</code>.</p>
-<p>To update, download the new version, open it and click <b>Add to apps</b> again. Your progress is kept.</p>
+<p>After that, typing <code>pips-planet</code> in a terminal starts it too, on most systems.</p>
+<h3>Updates</h3>
+<p>When there is a new version, an <b>Update</b> button shows up at the top of the main menu. Click it and the game updates and starts again. Your progress is kept.</p>
+<p>To find out, the game asks GitHub for the newest version number each time it starts. It sends nothing about you or your kids, and it works fine with no internet.</p>
+<p>Version 1.1.0 and older don't have the button. Use the quick way once to update those.</p>
 <p>For a "Read it to me" button on the mission page, install <code>speech-dispatcher</code> from your package manager.</p>
 <h2>Do a job once, then teach Pip</h2>
 <div class="duo"><div><p>Embers are too hot for your gloves, so Pip has to fetch them. One ember takes four lines. Eight embers would be a lot of typing, unless you teach him to do it again and again.</p>

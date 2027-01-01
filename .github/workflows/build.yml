@@ -39,9 +39,14 @@ jobs:
       - name: Check that the Go in the game is real Go
         run: tools/check_go.sh ~/godot/godot
       - name: Play every mission
-        run: tools/test.sh ~/godot/godot
+        run: |
+          tools/test.sh ~/godot/godot
+          tools/update_test.sh ~/godot/godot
+      - name: Update from the real GitHub
+        continue-on-error: true   # GitHub sometimes says no to shared computers
+        run: REAL=1 tools/update_test.sh ~/godot/godot
       - name: Build the game
-        run: tools/package.sh ~/godot/godot
+        run: tools/package.sh ~/godot/godot ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       - name: Check the game starts
         run: timeout 60 build/PipsPlanet/PipsPlanet --headless --quit-after 120
       - name: Check it installs and comes out again

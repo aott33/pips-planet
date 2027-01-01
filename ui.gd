@@ -13,6 +13,7 @@ func font(n, big = false):
 	var f = load("res://fonts/%s.woff2" % n)
 	return f
 func _ready():
+	g.up.changed.connect(updated)
 	f1 = font("ibm-plex-mono-latin-500-normal"); fb = font("ibm-plex-mono-latin-700-normal"); f2 = font("vt323-latin-400-normal")
 	th = Theme.new(); th.default_font = f1; th.default_font_size = 20
 	for s in [["normal", KEY], ["hover", LINE], ["pressed", TEAL], ["disabled", Color("d9e2e4")], ["focus", Color(0, 0, 0, 0)]]: th.set_stylebox(s[0], "Button", _edge(sb(s[1], 12, 16, 6)))
@@ -182,13 +183,16 @@ func mission():   # F1
 var menu = false; var scroll; var sel = 0; var rows = []; var feed; var file; var go_l; var fade
 func dim(a): fade.color.a = a
 func dots(a, b, n): return a + " " + ".".repeat(max(2, n - a.length() - b.length())) + " " + b
-var added = false
+var added = false; var up_l
+func _process(_dt): if up_l and is_instance_valid(up_l) and g.up.state == "getting": up_l.text = "Getting the update: %d%%" % g.up.percent()
+func updated():   # the update has news
+	if g.up.state == "done": g.store(); OS.create_process(g.up.exe, []); get_tree().quit()
+	elif menu: var s = sel; title(); choose(s)
 func installer():   # only in the downloaded folder, not once it is in the applications menu
 	var d = OS.get_executable_path().get_base_dir(); var home = OS.get_environment("XDG_DATA_HOME") if OS.get_environment("XDG_DATA_HOME") else OS.get_environment("HOME") + "/.local/share"
 	return d + "/install.sh" if OS.has_feature("linux") and OS.has_feature("template") and d != home + "/pips-planet" and FileAccess.file_exists(d + "/install.sh") else ""
 func add_to_apps():
-	var out = []; added = OS.execute("bash", [installer()], out, true) == 0; g.sfx.play("yay" if added else "oops"); title()
-	if not added: push_warning("install.sh: " + "".join(out))
+	added = await g.up.bash([installer()]); g.sfx.play("yay" if added else "oops"); title()
 func title():
 	if coding: close_code()
 	if fade.color.a > 0 or g.flying >= 0: g.flying = -1.0; g.active = false; g.load_mission(g.next_up()); dim(0)
@@ -199,7 +203,13 @@ func title():
 	var mg = MarginContainer.new(); mg.set_anchors_preset(Control.PRESET_FULL_RECT); card.add_child(mg); for k in ["left", "right"]: mg.add_theme_constant_override("margin_" + k, 36)
 	mg.add_theme_constant_override("margin_top", 16); mg.add_theme_constant_override("margin_bottom", 18)
 	var v = vb(mg, 10); var top_h = hb(v); var nm = label(top_h, "PIP'S PLANET", 42, RED, f2); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label(top_h, "Mission computer\n%d of %d missions done" % [Data.LIST.filter(func(m): return g.save.done.has(m.n)).size(), Data.LIST.size() - 1], 17, SAND).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	up_l = null
+	match g.up.state:
+		"found": btn(top_h, "Update to %s" % g.up.latest, g.up.get_it, null, INK, 17)
+		"bad": btn(top_h, "Update didn't work. Try again", g.up.get_it, null, INK, 17)
+		"getting": up_l = label(top_h, "Getting the update...", 17)
+	if top_h.get_child_count() > 1: top_h.get_child(1).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	label(top_h, ("Version %s" % g.up.version if g.up.version != "" else "Mission computer") + "\n%d of %d missions done" % [Data.LIST.filter(func(m): return g.save.done.has(m.n)).size(), Data.LIST.size() - 1], 17, SAND).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var rule = ColorRect.new(); rule.color = TEAL; rule.custom_minimum_size.y = 2; v.add_child(rule)
 	var cols = hb(v, 28); cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll = ScrollContainer.new(); scroll.custom_minimum_size.x = 490; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; cols.add_child(scroll)

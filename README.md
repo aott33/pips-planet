@@ -71,7 +71,13 @@ Click anything the radar can see to get its coordinates. Pip can drive to them: 
 
 ## Play
 
-**[Download the latest version](https://github.com/aott33/pips-planet/releases/latest/download/PipsPlanet-linux.tar.gz)** for 64-bit Linux. Nothing to install:
+**[Download the latest version](https://github.com/aott33/pips-planet/releases/latest/download/PipsPlanet-linux.tar.gz)** for 64-bit Linux, or paste this into a terminal:
+
+```
+curl -fsSL https://aott33.github.io/pips-planet/get.sh | bash
+```
+
+That puts it in your applications menu. If you used the download link instead:
 
 ```
 tar xzf PipsPlanet-linux.tar.gz
@@ -80,6 +86,8 @@ cd PipsPlanet
 ```
 
 To get it in your applications menu with its own icon, click **Add to apps** on the main menu, or run `./install.sh`. Take it out again with `./install.sh --remove`.
+
+When a new version is out, an **Update** button shows up on the main menu. To find out, the game asks GitHub for the newest version number when it starts. It sends nothing about the player.
 
 More help, every word Pip knows, and how to make your own missions: **https://aott33.github.io/pips-planet/**
 
