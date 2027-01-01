@@ -84,11 +84,14 @@ jobs:
           sudo snap install --dangerous "${{ steps.snap.outputs.snap }}"
           sudo snap connect pips-planet:gpu-2404 mesa-2404:gpu-2404 || true
           snap connections pips-planet
-          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q xvfb imagemagick > /dev/null
+          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q xvfb imagemagick pulseaudio pulseaudio-utils > /dev/null
+          export XDG_RUNTIME_DIR=/run/user/$(id -u); ls -ld "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1 --load=module-null-sink; pactl info | grep 'Server Name\|Default Sink'   # a pretend speaker
           Xvfb :99 -ac -screen 0 1600x900x24 & sleep 2
           DISPLAY=:99 timeout 45 snap run pips-planet --windowed --resolution 1600x900 > game.log 2>&1 &
-          sleep 30; DISPLAY=:99 import -window root menu.png; wait %2 || true
+          sleep 30; DISPLAY=:99 import -window root menu.png; pactl list sink-inputs > sound.log; wait %2 || true
           cat game.log; ! grep -q 'SCRIPT ERROR' game.log
+          cat sound.log; grep -qi "pip's planet\|godot" sound.log
           test -s ~/snap/pips-planet/common/godot/app_userdata/*/save.json
       - uses: actions/upload-artifact@v4
         if: always()
