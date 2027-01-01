@@ -51,7 +51,7 @@ jobs:
         run: timeout 60 build/PipsPlanet/PipsPlanet --headless --quit-after 120
       - name: Check it installs and comes out again
         run: |
-          sudo apt-get install -y -q desktop-file-utils > /dev/null
+          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q desktop-file-utils > /dev/null
           export XDG_DATA_HOME="$RUNNER_TEMP/a home"
           build/PipsPlanet/install.sh
           desktop-file-validate "$XDG_DATA_HOME/applications/pips-planet.desktop"
@@ -84,7 +84,7 @@ jobs:
           sudo snap install --dangerous "${{ steps.snap.outputs.snap }}"
           sudo snap connect pips-planet:gpu-2404 mesa-2404:gpu-2404 || true
           snap connections pips-planet
-          sudo apt-get install -y -q xvfb imagemagick > /dev/null
+          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q xvfb imagemagick > /dev/null
           Xvfb :99 -ac -screen 0 1600x900x24 & sleep 2
           DISPLAY=:99 timeout 45 snap run pips-planet --windowed --resolution 1600x900 > game.log 2>&1 &
           sleep 30; DISPLAY=:99 import -window root menu.png; wait %2 || true
