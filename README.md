@@ -51,6 +51,8 @@ Pip runs a small part of real Go. Every answer in the game is checked with the a
 
 ## Give Pip wings
 
+![Pip flying on wings out of a glowing ring, high above the clouds](docs/fly.webp)
+
 Fly him yourself first. Then find the pattern and let him spiral up the tower alone. Watch the heat: his wings have to cool down between trips.
 
 ![Pip flying on wings through rings around a tall rock tower](docs/wings.webp)

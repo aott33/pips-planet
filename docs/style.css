@@ -5,7 +5,6 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.65 Plex,ui-monospace,Menlo,Consolas,monospace;overflow-x:clip}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#00100833 2px 4px)}
 header,main,footer{width:min(1120px,100% - 36px);margin-inline:auto}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px;padding:16px 0 12px;border-bottom:2px solid var(--line)}
 .name{font:38px/1 VT323,monospace;color:var(--hi);text-decoration:none;margin-right:auto}
