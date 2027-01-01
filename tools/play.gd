@@ -42,6 +42,12 @@ func go():
 		for m in g.M.goals:
 			if m.get("item") == "part" and g.M.get("lang") != "go": for k in range(m.n): log.append(fetch("part", "ship", 4.6))
 			if m.t == "wake": log.append(fetch("battery", "pip", 2.5))
+		if g.M.get("manual"):   # fly Pip through the rings with the keys
+			g.swap(); var n = 0
+			while not g.won and n < 60 * 90:
+				n += 1; var l = g.lamps.filter(func(q): return not q.lit)[0]; var d = Vector2(l.pos.x - g.pip.pos.x, l.pos.z - g.pip.pos.z); var far = d.length(); d = d.normalized(); var f = Vector2(sin(g.yaw), cos(g.yaw)); var r = Vector2(-f.y, f.x)
+				g.inp.jet = g.pip.pos.y < l.pos.y + 0.2; g.inp.move = Vector2(d.dot(r), d.dot(f)) * (0.0 if far < 3 and abs(g.pip.pos.y - l.pos.y) > 1 else 1.0); g.sim(1.0 / 60)
+			g.inp.jet = false; g.inp.move = Vector2.ZERO; log.append("flew %ds" % (n / 60)); run(6); g.swap()
 		if g.M.has("answer"):
 			for tries in range(3):
 				if tries and (g.won or g.M.has("radar")): break

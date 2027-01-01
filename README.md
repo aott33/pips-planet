@@ -27,12 +27,12 @@ Each part starts with the program partly written. Later missions give you a blan
 
 ## All the way to real Go
 
-21 missions in four parts. Each is about one main idea. The big ones come in Pip's words first and then again in Go:
+26 missions in four parts. Each is about one main idea. The big ones come in Pip's words first and then again in Go:
 
 | Part | Ideas |
 |---|---|
 | 1. Pip's words | order, repeat, until, when, teach |
-| 2. Bigger ideas | patterns, variables, if and else, comparing |
+| 2. Bigger ideas | patterns, variables, if and else, comparing, flying |
 | 3. Pip learns Go | `goTo(ember)`, `for range 6 { }`, `if { } else { }`, `steps := 6` |
 | 4. Real Go | `func`, `return`, lists, `package main`, `go watch()` |
 
@@ -48,6 +48,12 @@ Pip runs a small part of real Go. Every answer in the game is checked with the a
 |---|---|---|
 | ![Pip carrying a hot ember](docs/pip.webp) | ![Three googly-eyed bugs in front of a radar tower](docs/bugs.webp) | ![The astronaut flying between floating islands](docs/moon.webp) |
 | Find the lost ship parts and wake up Pip | Build a radar, and mind the silly bugs | Fly between floating islands |
+
+## Give Pip wings
+
+Fly him yourself first. Then find the pattern and let him spiral up the tower alone. Watch the heat: his wings have to cool down between trips.
+
+![Pip flying on wings through rings around a tall rock tower](docs/wings.webp)
 
 ## Build a radar, get a map
 

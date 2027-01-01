@@ -94,6 +94,14 @@ func load_mission(i):
 		lamps.append({"pos":p,"node":n,"lit":false})
 		var far = flat(was, p); var k = STEP   # a mark on the ground for every step
 		while k < far - 0.5: var q = was.lerp(p, k / far); Look.add(world, Look.box(0.34, 0.06, 0.34), Look.mat("d9c27a", 0.25), Vector3(q.x, ground(q.x, q.z) + 0.03, q.z)); k += STEP
+	for l in M.get("rings", []):   # like lamps, but up in the air. The third number is how many steps up
+		var b = ground(M.pip[0], M.pip[1]); var p = Vector3(l[0], b + l[2] * STEP, l[1]); var was = lamps.back().pos if lamps else Vector3(M.pip[0], b, M.pip[1]); var n = Look.ring(world)
+		n.position = p; n.rotation.y = atan2(p.x - was.x, p.z - was.z); lamps.append({"pos":p,"node":n,"lit":false,"ring":true})
+		if not M.get("manual"):   # a mark for every step: first up or down, then along
+			var c = Vector3(was.x, p.y, was.z)
+			for q in [[was, c], [c, p]]: for k in range(1, int(round(q[0].distance_to(q[1]) / STEP))): Look.add(world, Look.box(0.16, 0.16, 0.16), Look.hot("c9a03a"), q[0].move_toward(q[1], k * STEP) + Vector3(0, 0.7, 0)).cast_shadow = 0
+			if was != c: Look.add(world, Look.box(0.16, 0.16, 0.16), Look.hot("c9a03a"), c + Vector3(0, 0.7, 0)).cast_shadow = 0
+	if M.has("tower"): var h = M.tower[2]; var q = Vector3(M.tower[0], ground(M.tower[0], M.tower[1]), M.tower[1]); Look.add(world, Look.facet(Look.cyl(1.9, 1.1, h, 9), 0.1, 4), Look.mat(pal.rock, 0, 1.0, 0, "rock", 0.5), q + Vector3(0, h / 2 - 0.3, 0)); solid(q.x, q.z, 1.7, q.y + h)
 	for s in M.get("sky", []):
 		solid(s[0], s[1], s[2], s[3], s[3] - 1.6)
 		var n = Look.node(world, Vector3(s[0], s[3], s[1]))
@@ -102,6 +110,7 @@ func load_mission(i):
 	for k in M.items:
 		for p in M.items[k]:
 			var y = ground(p[0], p[1])
+			if p.size() > 2: y = max(y, 0.0)
 			if p.size() > 2 and p[2] < 0: y = M.sky[-p[2] - 1][3]
 			elif p.size() > 2:
 				y += p[2]
@@ -115,7 +124,7 @@ func load_mission(i):
 	pip = {}
 	if M.has("pip"):
 		pip = _actor("pip", Look.robot(world), M.pip[0], M.pip[1])
-		pip.on = not M.get("asleep", false); pip.power = 100.0; pip.yaw = M.get("face", 0.6)
+		pip.on = not M.get("asleep", false); pip.power = 100.0; pip.heat = 0.0; pip.flying = false; pip.node.get_node("body/wings").visible = M.has("wings"); pip.yaw = M.get("face", 0.6)
 		pip.label = Label3D.new(); pip.label.billboard = BaseMaterial3D.BILLBOARD_ENABLED; pip.label.font_size = 64; pip.label.outline_size = 22; pip.label.pixel_size = 0.0065; pip.label.no_depth_test = true
 		pip.label.modulate = Color("ffffff"); pip.label.outline_modulate = Color("17343c"); pip.label.visible = false; pip.label.width = 700; pip.label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; pip.label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; pip.node.add_child(pip.label)
 	who = me; guide = 0.0; idle = 0.0; sweep = 0.0
@@ -276,10 +285,11 @@ func place(name):
 		if p.name == name: return p
 	return null
 func flat(a, b): return Vector2(a.x - b.x, a.z - b.z).length()
+func _high(it): return it.pos.y > max(0.0, ground(it.pos.x, it.pos.z)) + 1.0
 func find(kind):   # nearest thing of this kind that Pip can reach
 	var best = null; var bd = 1e9
 	for it in items:
-		if it.kind == kind and it.by == null and it.pos.y < ground(it.pos.x, it.pos.z) + 1.0:
+		if it.kind == kind and it.by == null and (M.has("wings") or not _high(it)):
 			var d = flat(it.pos, pip.pos)
 			if d < bd: bd = d; best = it
 	return best
@@ -291,13 +301,15 @@ func near_bug(a, r):
 func ask(w, a):   # the same questions, from a Go program
 	match w:
 		"bugNear": return check("bug")
-		"power": return check("power")
+		"power", "heat", "flying": return check(w)
 		"holding": return check("holding", a[0])
 		"near": return check(a[0]) if place(a[0]) or a[0] in ["me", "bug"] else find(a[0]) != null and flat(find(a[0]).pos, pip.pos) < 4
 	return true if place(a[0]) or a[0] == "me" else bugs.size() > 0 if a[0] == "bug" else find(a[0]) != null
 func check(c, what = null):
 	match c:
 		"power": return int(ceil(pip.power))
+		"heat": return int(pip.heat)
+		"flying": return pip.flying
 		"bug": return near_bug(pip, 6.0) != null
 		"holding": return pip.hold != null and (what == null or pip.hold.kind == what)
 		"me": return flat(me.pos, pip.pos) < 4
@@ -411,6 +423,9 @@ func _radar(dt):
 func hint_target():
 	if won: return place("ship").pos + Vector3(0, 7, 0)
 	if M.get("free"): return null
+	if M.get("manual"):
+		if who == me: return pip.pos + Vector3(0, 2.4, 0)
+		for l in lamps: if not l.lit: return l.pos + Vector3(0, 2.6, 0)
 	var a = who
 	if a.hold:
 		if a.hold.kind == "battery": return pip.pos + Vector3(0, 2.4, 0) if not pip.on else null
@@ -433,10 +448,10 @@ func hint_target():
 func run_pip(src):
 	stop_pip(); lang = speaks(src)
 	if not lang.parse(src): return false
-	if lamps:   # every try starts fresh from the same spot
+	if lamps and not M.get("manual"):   # every try starts fresh from the same spot
 		for l in lamps: l.lit = false; l.node.get_node("on").visible = false
 		if flat(pip.pos, Vector3(M.pip[0], 0, M.pip[1])) > 0.3: burst(pip.pos + Vector3(0, 0.8, 0), "7ff3ff", 14)
-		pip.pos = Vector3(M.pip[0], 0, M.pip[1]); pip.yaw = M.get("face", 0.6)
+		pip.pos = Vector3(M.pip[0], ground(M.pip[0], M.pip[1]), M.pip[1]); pip.flying = false; pip.yaw = M.get("face", 0.6)
 	threads = [{"th":lang.begin(),"act":null}]; running = true; act = null; cool = 0.0; who = me
 	return true
 func speaks(src): return golang if M.get("lang") == "go" or (M.get("free") and "(" in src) else words
@@ -464,7 +479,14 @@ func _begin(s):
 				var it = find(s.what); act.it = it
 				if it: to = it.pos
 			if to == null: return stop_pip(("No more %ss. All done!" if s.what in ["ember","ore","part","bug"] else "No more boxes. All done!" if s.what == "box" else "I can't see any %s here." % s.what).replace("%s", s.what))
+			if pip.flying: act.to = to; act.r = r + 1.9 if r > 0 else 0.5; return   # straight there
+			if act.get("it") and _high(act.it): return stop_pip("That one is too high to drive to. Try up 3 first." if lang == words else "That one is too high to drive to. Try up(3) first.")
+			if pip.pos.y > ground(pip.pos.x, pip.pos.z) + 1.5: return stop_pip("I have to fly to get down from here.")
 			act.to = to; act.r = r + 1.9 if r > 0 else 1.2; act.path = route(to, r)
+		"up", "down", "land":
+			if not M.has("wings"): return stop_pip("I don't have my wings on this mission.")
+			if s.op == "up": pip.flying = true
+			act.y = pip.pos.y + s.get("n", 99) * STEP * (1 if s.op == "up" else -1)
 		"go", "back": act.left = s.n * STEP if not s.has("left") else s.left
 		"left", "right": act.a = pip.yaw + (PI / 2 if s.op == "left" else -PI / 2)
 		"grab":
@@ -520,7 +542,7 @@ func _advance(dt, h):
 		"goto":
 			if a.get("it") and (a.it.by != null or not a.it in items): _begin({"op":"goto","what":a.what,"line":a.line}); return
 			if flat(pip.pos, a.to) < a.r and (a.path.size() < 3 or a.what in ["me","bug"]): over = true
-			elif a.path.is_empty(): over = _steer(dt, a.to, 4.0) or a.t > 6
+			elif a.path.is_empty(): over = _steer(dt, a.to, 5.5 if pip.flying else 4.0) or a.t > (14 if pip.flying else 6)
 			elif _steer(dt, a.path[0], 4.0): a.path.pop_front()
 			var was = a.get("was", Vector3.ZERO); a.stuck = a.stuck + dt if was.distance_to(pip.pos) < 0.004 else 0.0; a.was = pip.pos
 			if a.stuck > 2.5: return stop_pip("I am stuck! Can you help?")
@@ -531,6 +553,12 @@ func _advance(dt, h):
 		"left", "right":
 			pip.yaw = rotate_toward(pip.yaw, a.a, dt * 4.0); over = abs(angle_difference(pip.yaw, a.a)) < 0.01
 			if over: pip.yaw = a.a
+		"up": pip.pos.y = move_toward(pip.pos.y, min(a.y, 34.0), dt * 3.5); over = pip.pos.y >= min(a.y, 34.0) - 0.01
+		"down", "land":
+			var f = pip_floor(); var low = f if f > 0.2 else 1.2
+			pip.pos.y = move_toward(pip.pos.y, max(a.y, low), dt * 3.5); over = pip.pos.y <= max(a.y, low) + 0.01
+			if over and f > 0.2 and pip.pos.y <= f + 0.02: pip.flying = false
+			elif over and a.op == "land" and pip.flying: bubble_say("I can't land here!", 2)
 		"wait": over = a.t > a.n
 		"charge": pip.power = min(100.0, pip.power + dt * 40) if a.ok else pip.power; over = not a.ok or pip.power >= 100
 		"say": over = a.t > 1.6
@@ -539,6 +567,23 @@ func _advance(dt, h):
 	if over: act = null
 
 # ---------- moving ----------
+func pip_floor():   # what Pip would land on. Thin things like trees don't count
+	var h = ground(pip.pos.x, pip.pos.z)
+	for s in solids: if s.r >= 1.2 and s.top > h and s.top <= pip.pos.y + 0.45 and flat(pip.pos, Vector3(s.x, 0, s.z)) < s.r: h = s.top
+	return h
+func _wings(dt):
+	if who == pip and inp.jet and not running: pip.flying = true; pip.pos.y = min(pip.pos.y + dt * 4.0, 34.0)
+	elif pip.flying and not running: pip.pos.y -= dt * 2.2   # nobody is steering, so sink gently
+	var f = pip_floor()
+	if not pip.flying: pip.pos.y = max(f, pip.pos.y - dt * 9) if f > 0.2 else pip.pos.y - dt * 9
+	elif not running and f > 0.2 and pip.pos.y <= f: pip.flying = false; pip.pos.y = f
+	if pip.pos.y < -0.6:
+		burst(Vector3(pip.pos.x, 0.2, pip.pos.z), "dff6ff", 22); sfx.play("oops"); stop_pip("Splash! Back to the start to dry off.")
+		if pip.hold: var it = pip.hold; it.by = null; pip.hold = null; it.pos = it.home; it.node.position = it.home
+		pip.pos = Vector3(M.pip[0], ground(M.pip[0], M.pip[1]), M.pip[1]); pip.flying = false
+	if M.has("heat"):
+		pip.heat = clamp(pip.heat + dt * (M.heat if pip.flying else -14.0), 0, 100)
+		if pip.heat >= 100 and pip.flying: pip.flying = false; stop_pip("My wings got too hot!"); sfx.play("oops"); burst(pip.pos, "ffb04a", 16)
 func move(a, v, dt):
 	var x = a.pos.x + v.x * dt; var z = a.pos.z + v.y * dt
 	var rad = 0.35 if a.kind == "me" else 0.6
@@ -548,7 +593,7 @@ func move(a, v, dt):
 		if d.length() < s.r + rad:
 			d = d.normalized() if d.length() > 0.01 else Vector2(1, 0)
 			x = s.x + d.x * (s.r + rad); z = s.z + d.y * (s.r + rad)
-	if a.kind == "pip" and ground(x, z) < 0.22: return
+	if a.kind == "pip" and ground(x, z) < 0.22 and not pip.get("flying", false): return
 	if Vector2(x, z).length() > 48: return
 	a.speed = v.length()
 	a.pos.x = x; a.pos.z = z
@@ -578,6 +623,10 @@ func _show(a, dt):
 		b.position.y = sin(clock * 22) * 0.006 * clamp(a.speed, 0, 1)
 		var h = b.get_node("head"); h.rotation.x = 0.0 if a.on else 0.45; h.rotation.y = sin(clock * 0.7) * 0.3 if a.on and a.speed < 0.1 else 0.0
 		for s in [-1, 1]: h.get_node("eye%d" % s).visible = a.on
+		var up = a.get("flying", false); b.rotation.x = move_toward(b.rotation.x, clamp(a.speed * 0.03, 0, 0.16) if up else 0.0, dt * 0.8)
+		if M.has("wings"):
+			for s in [-1, 1]: var fl = b.get_node("wings/flame%d" % s); fl.visible = up; fl.scale.y = randf_range(0.75, 1.25)
+			if up: b.position.y += sin(clock * 3) * 0.05
 	b.rotation.z = sin(clock * 14) * 0.2 if a.dizzy > 0 else 0.0
 	if a.hold:
 		a.hold.pos = a.pos + Vector3(sin(a.yaw), 0, cos(a.yaw)) * (0.55 if a.kind == "me" else 1.0) + Vector3(0, 0.88 if a.kind == "me" else 0.42, 0)
@@ -609,7 +658,7 @@ func sim(dt):
 	# jet pack and falling
 	var jet = inp.jet and who.kind == "me" and fuel > 0 and me.dizzy <= 0
 	if jet and not me.air: me.vy = 4.5
-	me.jet = jet; sfx.thrust(jet)
+	me.jet = jet; sfx.thrust(jet or (pip and pip.flying))
 	if jet and randf() < dt * 22: bits.append({"n":Look.add(world, puff_mesh, Look.mat(Color(0.86, 0.83, 0.78, 0.5), 0.1), me.pos + Vector3(-sin(me.yaw) * 0.5, 0.1, -cos(me.yaw) * 0.5), Vector3.ZERO, Vector3.ONE * 0.3), "v":Vector3(randf_range(-0.5, 0.5), -2.5, randf_range(-0.5, 0.5)), "t":0.45})
 	if jet: me.vy = min(me.vy + 27.0 * dt, 4.6); fuel -= dt * 0.55
 	me.vy = max(me.vy - pal.g * dt, -5.0 if inp.jet else -14.0)
@@ -630,8 +679,11 @@ func sim(dt):
 		for i in lamps.size():   # only the next lamp in line lights up
 			var l = lamps[i]; var turn = not l.lit and (i == 0 or lamps[i - 1].lit)
 			l.node.get_node("next").visible = turn and fmod(clock, 0.8) < 0.5
-			if running and turn and flat(pip.pos, l.pos) < 0.9: l.lit = true; l.node.get_node("on").visible = true; sfx.play("grab"); burst(l.pos + Vector3(0, 0.6, 0), "ffd34d", 10); goals_check()
-		pip.pos.y = ground(pip.pos.x, pip.pos.z); said -= dt
+			var hit = flat(pip.pos, l.pos) < 1.3 and abs(pip.pos.y - l.pos.y) < 1.1 if l.has("ring") else flat(pip.pos, l.pos) < 0.9
+			if (running or M.get("manual")) and turn and hit: l.lit = true; l.node.get_node("on").visible = true; sfx.play("grab"); burst(l.pos + Vector3(0, 0.6, 0), "ffd34d", 10); goals_check()
+		if M.has("wings"): _wings(dt)
+		else: pip.pos.y = ground(pip.pos.x, pip.pos.z)
+		said -= dt
 		if said <= 0: pip.label.text = "" if pip.on else "z z z"
 		_show(pip, dt)
 	_show(me, dt)
@@ -776,5 +828,5 @@ func _unhandled_input(e):
 			KEY_TAB: swap()
 			KEY_M: ui.big_map(true)
 func swap():
-	if pip and pip.on: who = pip if who.kind == "me" else me; say("You are driving Pip. Press Tab to swap back." if who.kind == "pip" else "You are the astronaut again.")
+	if pip and pip.on: who = pip if who.kind == "me" else me; say(("You are flying Pip. Hold Space to go up. Tab swaps back." if M.has("wings") else "You are driving Pip. Press Tab to swap back.") if who.kind == "pip" else "You are the astronaut again.")
 	elif pip: say("Pip is asleep. Find the battery first.")

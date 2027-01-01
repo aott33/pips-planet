@@ -5,7 +5,7 @@ Play:   open a terminal in this folder and run   ./PipsPlanet
 
 Arrows or WASD  walk          E    pick up, put down, talk to Pip, board the ship
 Space           fly           P    tell Pip what to do
-F1              mission       Tab  drive Pip yourself
+F1              mission       Tab  drive or fly Pip yourself
 M               map           F    blow a bubble
 Esc             main menu     F11  full screen or window
 Right-drag      look around   Wheel  zoom

@@ -26,6 +26,11 @@ func near(what Thing) bool     { return false }
 func holding(what Thing) bool  { return false }
 func bugNear() bool            { return false }
 func power() int               { return 100 }
+func heat() int                { return 0 }
+func flying() bool             { return false }
+func up(steps int)             {}
+func down(steps int)           {}
+func land()                    {}
 """
 func _initialize():
 	var out = OS.get_cmdline_user_args()[0]; var all = []

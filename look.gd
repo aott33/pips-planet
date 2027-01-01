@@ -117,6 +117,10 @@ static func robot(p):
 	add(b, box(0.72, 0.24, 1.06), dark(), Vector3(0, 0.42, 0)); add(b, box(0.68, 0.3, 0.72), pa, Vector3(0, 0.68, -0.12)); add(b, box(0.7, 0.07, 0.74), orange, Vector3(0, 0.79, -0.12)); add(b, box(0.72, 0.12, 0.03), hazard(2.0), Vector3(0, 0.5, 0.55))
 	add(b, box(0.46, 0.26, 0.2), mat("4b4f45", 0, 0.8, 0.1, "panel", 2.0), Vector3(0, 0.7, -0.56)); add(b, cyl(0.012, 0.004, 1.1, 4), dark(), Vector3(-0.28, 1.35, -0.4)); add(b, box(0.08, 0.14, 0.08), "b8862c", Vector3(0.28, 0.9, -0.4))
 	add(b, cyl(0.09, 0.07, 0.42, 8), st, Vector3(0, 1.0, -0.05)); add(b, box(0.16, 0.08, 0.16), dark(), Vector3(0, 1.2, -0.05))
+	var w = node(b, Vector3(0, 0.84, -0.3), "wings"); w.visible = false
+	for s in [-1, 1]:
+		add(w, taper(1.5, 0.75, 0.07, 1.42, 0.68), pa, Vector3(1.05 * s, 0, 0), Vector3(0, 0.16 * s, 0.1 * s)); add(w, box(0.34, 0.08, 0.72), orange, Vector3(1.78 * s, 0.07 * 1, 0.1), Vector3(0, 0.16 * s, 0.1 * s)); add(w, box(0.05, 0.42, 0.42), orange, Vector3(1.9 * s, 0.24, -0.1))
+		add(w, cyl(0.15, 0.2, 0.4), dark(), Vector3(0.95 * s, -0.14, 0.0)); add(w, cyl(0.21, 0.21, 0.08), st, Vector3(0.95 * s, 0.05, 0.0)); var fl = node(w, Vector3(0.95 * s, -0.32, 0.0), "flame%d" % s); fl.visible = false; jetfire(fl, 0.13, 0.8)
 	var h = node(b, Vector3(0, 1.24, -0.03), "head"); add(h, box(0.56, 0.27, 0.32), pa, Vector3(0, 0.14, 0)); add(h, box(0.5, 0.2, 0.04), mat("17191a", 0, 0.4), Vector3(0, 0.14, 0.17)); add(h, box(0.6, 0.035, 0.44), orange, Vector3(0, 0.3, 0.04))
 	for s in [-1, 1]:
 		add(h, cyl(0.085, 0.085, 0.1, 10), st, Vector3(0.13 * s, 0.14, 0.21), Vector3(PI / 2, 0, 0)); add(h, cyl(0.06, 0.06, 0.02, 10), mat("8ed3d8", 1.5), Vector3(0.13 * s, 0.14, 0.265), Vector3(PI / 2, 0, 0)).name = "eye%d" % s
@@ -175,6 +179,11 @@ static func tower(p):
 	beam(b, Vector3(0, 6.2, 0), Vector3(0, 7.8, 0), 0.04, wh); add(b, ball(0.1, 6), mat("ff4a2e", 2.5), Vector3(0, 7.85, 0)); var sp = node(b, Vector3(0, 6.35, 0), "spin"); add(sp, facet(cyl(0.12, 0.95, 0.35, 10)), panel("cfcdc4", 1.0), Vector3(0, 0, -0.5), Vector3(-PI / 2 + 0.15, 0, 0)); add(sp, box(0.3, 0.3, 0.4), dark()); add(b, facet(cyl(0.05, 0.4, 0.15, 8)), panel("cfcdc4", 1.0), Vector3(-0.35, 5.2, -0.2), Vector3(PI / 2, -1.9, 0))
 	return n
 # silly spiders: round, fuzzy, googly eyed, in odd socks and shoes
+static func ring(p):   # a hoop in the air to fly through
+	var n = node(p); var c = node(n, Vector3(0, 0.75, 0)); c.rotation.x = PI / 2
+	add(c, facet(tor(1.5, 1.72)), steel("7d8285", 1.0)); for i in 4: add(c, box(0.3, 0.34, 0.3), hazard(1.6), Vector3(cos(i * PI / 2) * 1.62, 0, sin(i * PI / 2) * 1.62))
+	for q in [["next", "2fb0c0", 1.46, 1.76], ["on", "ffc93a", 1.44, 1.78]]: var x = node(n, Vector3(0, 0.75, 0), q[0]); x.visible = false; var t = add(x, facet(tor(q[2], q[3])), hot(q[1]), Vector3.ZERO, Vector3(PI / 2, 0, 0)); t.cast_shadow = 0
+	return n
 static func lamp(p):   # a plate to drive over, with a light beside it
 	var n = node(p); add(n, cyl(0.95, 0.95, 0.08, 10), steel("6f7376", 1.0), Vector3(0, 0.05, 0)); add(n, cyl(0.7, 0.7, 0.05, 10), dark(), Vector3(0, 0.1, 0))
 	for s in [Vector3(1.05, 0, 1.05)]: add(n, box(0.1, 1.5, 0.1), dark(), s + Vector3(0, 0.7, 0)); add(n, box(0.3, 0.34, 0.3), mat("5b5a48", 0, 0.4), s + Vector3(0, 1.55, 0)); add(n, box(0.38, 0.06, 0.38), dark(), s + Vector3(0, 1.75, 0))

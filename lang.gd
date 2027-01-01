@@ -1,8 +1,8 @@
 extends RefCounted
 # Pip's language. parse() turns text into steps, then next() hands out one step at a time.
 const THINGS = ["ember","ore","metal","battery","part","box","charger","ship","smelter","radar","me","bug"]
-const CHECKS = ["box","charger","bug","ember","ore","metal","part","holding","ship","smelter","radar","me"]
-const WORDS = ["go","back","left","right","grab","drop","bubble","charge","say","wait","repeat","until","if","else","when","teach","end"]
+const CHECKS = ["flying","box","charger","bug","ember","ore","metal","part","holding","ship","smelter","radar","me"]
+const WORDS = ["go","back","up","down","land","left","right","grab","drop","bubble","charge","say","wait","repeat","until","if","else","when","teach","end"]
 const SAME = {"forward":"go","move":"go","walk":"go","drive":"go","backward":"back","take":"grab","get":"grab","pick":"grab","put":"drop","zap":"bubble","forever":"repeat","loop":"repeat","otherwise":"else","whenever":"when"}
 const THING_SAME = {"boxes":"box","crystal":"ember","crystals":"ember","embers":"ember","ores":"ore","metals":"metal","parts":"part","bugs":"bug","spider":"bug","spiders":"bug","home":"ship","rocket":"ship","radio":"radar","tower":"radar","astronaut":"me"}
 const NUMS = ["zero","one","two","three","four","five","six","seven","eight","nine","ten"]
@@ -47,7 +47,7 @@ func _value(t, lv = 0):
 		if t.is_empty(): return null
 		if t[0].is_valid_int(): return int(t.pop_front())
 		if t[0] in NUMS: return NUMS.find(t.pop_front())
-		if vars.has(t[0]) or t[0] == "power": return {"v":t.pop_front()}
+		if vars.has(t[0]) or t[0] in ["power", "heat"]: return {"v":t.pop_front()}
 		return null
 	var a = _value(t, lv + 1)
 	while a != null and not t.is_empty() and t[0] in (["+", "-"] if lv == 0 else ["*"]):
@@ -58,7 +58,7 @@ func _value(t, lv = 0):
 func work_out(x):
 	if x is int: return x
 	if x.has("v"):
-		if x.v == "power": return check.call("power")
+		if x.v in ["power", "heat"]: return check.call(x.v)
 		if vars[x.v] == null: trouble = "%s doesn't have a number yet. Start with %s = 1." % [x.v, x.v]; return 0
 		return vars[x.v]
 	var a = work_out(x.a); var b = work_out(x.b)
@@ -89,7 +89,7 @@ func parse(src: String) -> bool:
 			for m in re.search_all(r): t.append(m.get_string())
 		toks.append(t)
 		if t.size() > 1 and t[0] == "teach": taught[t[1]] = []
-		if t.size() > 1 and t[1] == "=" and t[0].is_valid_identifier() and not t[0] in WORDS and not t[0] in THINGS and t[0] != "power": vars[t[0]] = null
+		if t.size() > 1 and t[1] == "=" and t[0].is_valid_identifier() and not t[0] in WORDS and not t[0] in THINGS and not t[0] in ["power", "heat"]: vars[t[0]] = null
 	var cur = root
 	var open = []
 	for line in range(rows.size()):
@@ -116,16 +116,16 @@ func parse(src: String) -> bool:
 				if th.begins_with("?"):
 					return _fail("Go to what? Try go to ember." if th == "?" else "Pip can't go to \"%s\".%s" % [th.substr(1), near_word(th.substr(1), THINGS)], line)
 				cur.append({"op":"goto","what":th,"line":line})
-			elif w in ["go","back","wait"]:
+			elif w in ["go","back","up","down","wait"]:
 				var n = _num(t, 1)
 				if n is int and n > 60: return _fail("%d is too big. Try a smaller number." % n, line)
 				cur.append({"op":w,"n":n,"line":line})
-			elif w in ["left","right","grab","drop","bubble","charge"]:
+			elif w in ["left","right","grab","drop","bubble","charge","land"]:
 				cur.append({"op":w,"line":line})
 				if w in ["grab","drop"]: t.clear()
 			elif w == "say":
 				var s = src.split("\n")[line].strip_edges()
-				if t.size() == 1 and vars.has(t[0]) or t == ["power"]: cur.append({"op":"say","n":{"v":t[0]},"line":line}); t.clear(); continue
+				if t.size() == 1 and vars.has(t[0]) or t == ["power"] or t == ["heat"]: cur.append({"op":"say","n":{"v":t[0]},"line":line}); t.clear(); continue
 				cur.append({"op":"say","text":s.substr(s.find(" ") + 1).left(50) if " " in s else "...","line":line})
 				t.clear()
 			elif w == "repeat":
@@ -169,7 +169,7 @@ func parse(src: String) -> bool:
 				if open.is_empty(): return _fail("There is an extra end here.", line)
 				cur = open.pop_back()[1]
 			elif taught.has(w): cur.append({"op":"call","w":w,"line":line})
-			elif not cur.is_empty() and cur.back().line == line and cur.back().op in ["go", "back", "repeat", "wait"]: return _fail("Pip doesn't know \"%s\". If it is a number, start with %s = 1." % [w, w], line)
+			elif not cur.is_empty() and cur.back().line == line and cur.back().op in ["go", "back", "up", "down", "repeat", "wait"]: return _fail("Pip doesn't know \"%s\". If it is a number, start with %s = 1." % [w, w], line)
 			else: return _fail("Pip doesn't know \"%s\".%s" % [w, near_word(w, WORDS + taught.keys())], line)
 	if trouble != "": return _fail(trouble, rows.size() - 1)
 	if not open.is_empty(): return _fail("This %s needs an end." % open.back()[0].op, open.back()[0].line)
@@ -237,7 +237,7 @@ func next(_th = null) -> Dictionary:
 				if d.has("n") and not d.n is int:
 					d.n = work_out(d.n)
 					if d.op == "say": d.text = str(d.n)
-					elif d.n < 0: d.op = {"go":"back","back":"go"}.get(d.op, d.op); d.n = -d.n
+					elif d.n < 0: d.op = {"go":"back","back":"go","up":"down","down":"up"}.get(d.op, d.op); d.n = -d.n
 					d.n = min(d.n, 60)
 				return d
 	return {"op":"tick","line":0}

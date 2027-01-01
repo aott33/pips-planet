@@ -2,7 +2,7 @@ extends SceneTree
 # Tests Pip's Go without the game: what programs do, and what the mistakes say.
 const L = preload("res://golang.gd")
 func play(src, sees = 3):
-	var g = L.new(); var n = [sees]; g.ask = func(w, a): return {"canSee":n[0] > 0,"near":true,"holding":a == ["ember"],"bugNear":false,"power":40}[w]
+	var g = L.new(); var n = [sees]; g.ask = func(w, a): return {"canSee":n[0] > 0,"near":true,"holding":a == ["ember"],"bugNear":false,"power":40,"heat":5,"flying":true}[w]
 	if not g.parse(src): return "ERR %d: %s" % [g.err_line + 1, g.err]
 	var ths = [g.begin()]; var out = []; var k = 0
 	while k < 400 and ths:

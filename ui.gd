@@ -67,7 +67,7 @@ func _hud():
 	pw = panel(root, Color(0.03, 0.075, 0.05, 0.78), 14, 10, 6); var ph = hb(pw, 8); label(ph, "Pip", 15, INK, fb); var pb = ProgressBar.new(); pb.custom_minimum_size = Vector2(112, 18); pb.add_theme_font_size_override("font_size", 14); pb.add_theme_stylebox_override("background", sb(DARK, 4, 0, 0)); pb.add_theme_stylebox_override("fill", sb(Color("3f9a58"), 4, 0, 0)); pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ph.add_child(pb); pw.position = Vector2(12, 242)
 	talk = panel(root, Color(0.03, 0.085, 0.055, 0.9), 16, 14, 6); label(talk, "", 20, INK, fb); talk.visible = false
 func hud(b):
-	if not b or not g.M.has("power"): pw.visible = false
+	if not b or not (g.M.has("power") or g.M.has("heat")): pw.visible = false
 	else: pw.visible = true
 	for n in [top, use_box, keys, jet]: n.visible = b
 func refresh():   # new mission loaded
@@ -83,7 +83,7 @@ func refresh():   # new mission loaded
 	if g.M.has("bugs"): things.append("bug")
 	if g.M.has("charger"): things.append("charger")
 	if g.M.has("things"): things = Array(g.M.things.split(",", false))
-	isgo = g.M.get("lang") == "go"; _tongue(); pw.visible = g.M.has("power")
+	isgo = g.M.get("lang") == "go"; _tongue(); pw.visible = g.M.has("power") or g.M.has("heat"); pw.get_child(0).get_child(0).text = "Heat" if g.M.has("heat") else "Pip"
 	if g.M.has("words"): for w in things: btn(words, w, add_thing.bind(w), Color("d8bd74"))
 	var row = keys.get_child(0); row.add_theme_constant_override("separation", 22)
 	for c in row.get_children(): row.remove_child(c); c.queue_free()
@@ -132,7 +132,7 @@ func tick():
 			var w = g.lang.watch(g.threads[0].th)
 			for n in w: if not w[n] is Array: out += "\n[color=#f2b84b] %s = %s[/color]" % [n, w[n]]
 		if mini_l.text != out: mini_l.text = out; mini.reset_size(); place(mini, Control.PRESET_TOP_RIGHT, Vector2(-16, 16))
-	if pw.visible: pw.get_child(0).get_child(1).value = g.pip.power; pw.get_child(0).get_child(1).modulate = Color(1, 0.5, 0.4) if g.pip.power < 30 else Color.WHITE
+	if pw.visible: pw.get_child(0).get_child(1).value = g.pip.heat if g.M.has("heat") else g.pip.power; pw.get_child(0).get_child(1).modulate = Color(1, 0.5, 0.4) if (g.pip.heat > 70 if g.M.has("heat") else g.pip.power < 30) else Color.WHITE
 	if coding: _mark(g.line if g.running else -1, LINE)
 func toast(t): msg.get_child(0).text = t; msg.reset_size(); place(msg, Control.PRESET_CENTER_TOP, Vector2(0, 108)); msg_t = 4.0; msg.visible = true
 func busy(): return coding or card != null or big.visible
@@ -170,7 +170,7 @@ func mission():   # F1
 			var pn = vb(_pp(bx), 2); label(pn, ["Pip's words", "Go"][k], 15, [SAND, SUN][k], fb); label(pn, q[k].replace("\t", "    "), 17, INK, fb)
 	if g.M.has("new"): label(panel(v, KEY, 16, 20, 10), g.M.new, 18, SUN, null, true).custom_minimum_size.x = 600
 	var ct = HFlowContainer.new(); ct.visible = g.mi < 6 or g.M.get("free", false); ct.add_theme_constant_override("h_separation", 24); ct.add_theme_constant_override("v_separation", 8); v.add_child(ct); ct.custom_minimum_size.x = 640
-	for k in controls(): var kh = hb(ct, 8); cap(kh, k[0], 15); label(kh, {"Use":"Pick up, put down, get in","Tell Pip":"Tell Pip what to do","Drive Pip":"Drive Pip yourself","Bubble":"Blow a bubble","Map":"Open the big map"}.get(k[1], k[1]), 17)
+	for k in controls(): var kh = hb(ct, 8); cap(kh, k[0], 15); label(kh, {"Use":"Pick up, put down, get in","Tell Pip":"Tell Pip what to do","Drive Pip":"Drive or fly Pip yourself","Bubble":"Blow a bubble","Map":"Open the big map"}.get(k[1], k[1]), 17)
 	var hint = label(v, "Hint: " + g.M.tip, 18, SUN, null, true); hint.custom_minimum_size.x = 640; hint.visible = false
 	var r = hb(v, 10); btn(r, "Let's go!", close, RED, DARK, 26).grab_focus(); btn(r, "Hint", func(): hint.visible = true)
 	if not ct.visible: btn(r, "Controls", func(): ct.visible = not ct.visible)
@@ -301,7 +301,7 @@ func del_line():
 	else: ed.remove_line_at(l)
 	ed.end_complex_operation(); ed.grab_focus(); ed.text_changed.emit()
 # what each Go button types. ____ is a gap to fill in, and a line ending in { brings its } along
-const GO = {"goTo":"goTo(____)","forward":"forward(____)","for range":"for range ____ {","for canSee":"for canSee(____) {","if holding":"if holding(____) {","if":"if ____ {","if bugNear":"if bugNear() {","for":"for {",
+const GO = {"up":"up(____)","down":"down(____)","for heat":"for heat() > ____ {","wait":"wait(1)","climbs :=":"climbs := []int{____, ____}","for climbs":"for _, c := range climbs {","goTo":"goTo(____)","forward":"forward(____)","for range":"for range ____ {","for canSee":"for canSee(____) {","if holding":"if holding(____) {","if":"if ____ {","if bugNear":"if bugNear() {","for":"for {",
 	"for steps > 0":"for steps > 0 {","steps :=":"steps := ____","steps--":"steps--","for i":"for i := ____; i <= ____; i++ {","func":"func ____() {","fetch":"fetch(____)","return":"return ____","power":"power() < ____","jobs :=":"jobs := []Thing{____, ____}","for jobs":"for _, job := range jobs {","go watch":"go watch()"}
 func _inside():   # on a line that opens a block, the next word belongs inside it
 	var l = ed.get_caret_line(); var t = ed.get_line(l); var first = t.strip_edges().get_slice(" ", 0)
@@ -336,16 +336,16 @@ func add_word(w):
 	var own = w == "when" or w == "teach"
 	if own: ind = ""
 	if w == "else": ind = ind.left(max(0, ind.length() - 2))
-	s = OPENS.get(w, {"go to":"go to ember","go":"go 1","back":"back 1","say":"say hello","wait":"wait 1","steps =":"steps = 1","steps + 1":"steps = steps + 1","if holding":"if holding ember","if power":"if power < 50"}.get(w, w))
+	s = OPENS.get(w, {"up":"up 1","down":"down 1","until heat":"until heat < 20","go to":"go to ember","go":"go 1","back":"back 1","say":"say hello","wait":"wait 1","steps =":"steps = 1","steps + 1":"steps = steps + 1","if holding":"if holding ember","if power":"if power < 50"}.get(w, w))
 	if w == "until" and not g.M.items.has("ember"): s = "until no box" if g.M.has("boxes") else "until no ore"
 	if w == "go to" and not g.M.items.has("ember"): s = "go to ore"
-	if g.M.get("help", "answer") != "answer": s = {"go to":"go to ____","until":"until ____","if":"if ____","when":"when ____","repeat":"repeat ____","teach":"teach ____","if holding":"if holding ____","if power":"if power < ____"}.get(w, s)
+	if g.M.get("help", "answer") != "answer": s = {"go to":"go to ____","until":"until ____","if":"if ____","when":"when ____","repeat":"repeat ____","teach":"teach ____","if holding":"if holding ____","if power":"if power < ____","until heat":"until heat < ____"}.get(w, s)
 	elif w == "repeat": s = "repeat ____" if g.M.has("start") else s
 	ed.begin_complex_operation()
 	var gap = t.strip_edges() == "____"
 	ed.select(l, 0, l, t.length()); var at = l + (0 if t.strip_edges() == "" or gap else 1)
 	var body = ("" if at == l else t + "\n") + ind + s
-	var opens = OPENS.has(w) or w.begins_with("if ")
+	var opens = OPENS.has(w) or w.begins_with("if ") or w.begins_with("until ")
 	if opens: body += "\n" + ind + "  \n" + ind + "end"
 	if w == "else": body += "\n" + ind + "  "
 	ed.insert_text_at_caret(body); ed.end_complex_operation()

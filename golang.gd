@@ -4,7 +4,7 @@ extends RefCounted
 const THINGS = ["ember","ore","metal","part","box","battery","ship","smelter","radar","charger","me","bug"]
 # name: [what goes in the brackets, what comes back]
 const FUNCS = {"goTo":[["Thing"],""],"goToSpot":[["int","int"],""],"forward":[["int"],""],"back":[["int"],""],"turnLeft":[[],""],"turnRight":[[],""],"grab":[[],""],"drop":[[],""],"bubble":[[],""],"charge":[[],""],"wait":[["int"],""],"say":[["..."],""],
-	"canSee":[["Thing"],"bool"],"near":[["Thing"],"bool"],"holding":[["Thing"],"bool"],"bugNear":[[],"bool"],"power":[[],"int"]}
+	"canSee":[["Thing"],"bool"],"near":[["Thing"],"bool"],"holding":[["Thing"],"bool"],"bugNear":[[],"bool"],"power":[[],"int"],"up":[["int"],""],"down":[["int"],""],"land":[[],""],"heat":[[],"int"],"flying":[[],"bool"]}
 const KEYS = ["for","range","if","else","func","return","break","continue","go","var","package","import","true","false","len","append"]
 const TYPES = ["int","string","bool","Thing"]
 const KIND = {"int":"a number","string":"words in quotes","bool":"a yes or no","Thing":"a thing, like ember","":"nothing"}
@@ -519,6 +519,7 @@ func next(th) -> Dictionary:
 					"goTo": return {"op":"goto","what":a[0],"line":l}
 					"goToSpot": return {"op":"goto","what":"spot","x":a[0],"y":a[1],"line":l}
 					"forward": return {"op":"go" if a[0] >= 0 else "back","n":min(abs(a[0]), 60),"line":l}
+					"up", "down": return {"op":c[1][0] if a[0] >= 0 else {"up":"down","down":"up"}[c[1][0]],"n":min(abs(a[0]), 60),"line":l}
 					"back": return {"op":"back","n":clamp(a[0], 0, 60),"line":l}
 					"wait": return {"op":"wait","n":clamp(a[0], 0, 60),"line":l}
 					"turnLeft": return {"op":"left","line":l}
