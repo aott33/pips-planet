@@ -15,4 +15,5 @@ test -x "$out/PipsPlanet"
 cp tools/PLAY.txt "$out/README.txt"; cp LICENSE "$out/LICENSE.txt"; cp fonts/LICENSE-* "$out/licences/"
 cp tools/linux/install.sh tools/linux/pips-planet.png "$out/"; cp icon.svg "$out/pips-planet.svg"
 tar czf build/PipsPlanet-linux.tar.gz -C build PipsPlanet
+v="${2:-}"; v="${v#v}"; echo "${v:-dev-$(git rev-parse --short HEAD 2> /dev/null || echo local)}" > build/version.txt   # for the snap
 ls -l build/PipsPlanet-linux.tar.gz

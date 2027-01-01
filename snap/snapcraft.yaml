@@ -1,0 +1,60 @@
+# Wraps the finished game as a snap. Run tools/package.sh first, then snapcraft.
+name: pips-planet
+title: Pip's Planet
+summary: Teach a robot to help, and learn to code
+description: |
+  A 3D game for kids about flying, building and teaching a robot to help.
+
+  You are the astronaut. Pip is your robot, and he does what you tell him in
+  plain words: go to ember, grab, go to ship, drop. Do a job once by hand,
+  then teach Pip to do it for you.
+
+  There are 26 missions. They start with no code at all and build up very
+  slowly, one idea at a time, until kids are writing small programs in Go.
+
+  No accounts, no ads, nothing to buy. Inspired by Colobot.
+license: MIT
+website: https://aott33.github.io/pips-planet/
+source-code: https://github.com/aott33/pips-planet
+issues: https://github.com/aott33/pips-planet/issues
+adopt-info: game
+base: core24
+grade: stable
+confinement: strict
+compression: lzo
+platforms:
+  amd64:
+
+apps:
+  pips-planet:
+    command: PipsPlanet
+    extensions: [gpu]
+    plugs: [x11, wayland, opengl, audio-playback, joystick, screen-inhibit-control]
+    environment:
+      XDG_DATA_HOME: $SNAP_USER_COMMON   # progress stays in one place when the snap updates
+
+parts:
+  game:
+    plugin: dump
+    source: build
+    stage: [PipsPlanet, licences, LICENSE.txt, usr, etc]
+    override-build: |
+      cp -r PipsPlanet/PipsPlanet PipsPlanet/licences PipsPlanet/LICENSE.txt "$CRAFT_PART_INSTALL/"
+      craftctl set version="$(cat version.txt)"
+    stage-packages:   # Godot looks for these when it starts
+      - libasound2t64
+      - libdbus-1-3
+      - libfontconfig1
+      - libpulse0
+      - libudev1
+      - libwayland-client0
+      - libwayland-cursor0
+      - libwayland-egl1
+      - libx11-6
+      - libxcursor1
+      - libxext6
+      - libxi6
+      - libxinerama1
+      - libxkbcommon0
+      - libxrandr2
+      - libxrender1

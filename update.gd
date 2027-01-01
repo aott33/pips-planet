@@ -13,7 +13,7 @@ var latest = ""; var sum = ""; var url = ""; var req
 
 func _ready():
 	# snaps and flatpaks update themselves, and a copy built by hand has no version to compare
-	if version != "" and OS.has_feature("template") and OS.has_feature("linux") and OS.get_environment("SNAP") == "" and not FileAccess.file_exists("/.flatpak-info") and DisplayServer.get_name() != "headless": look()
+	if version != "" and OS.has_feature("template") and OS.has_feature("linux") and not _in_snap() and not FileAccess.file_exists("/.flatpak-info") and DisplayServer.get_name() != "headless": look()
 static func newer(a, b):   # is 1.10.0 newer than 1.9.2?
 	var x = a.trim_prefix("v").split("."); var y = b.trim_prefix("v").split(".")
 	for i in max(x.size(), y.size()):
@@ -25,6 +25,7 @@ func _ask(to, file, seconds, then):
 	req = HTTPRequest.new(); req.timeout = seconds; req.download_file = file; add_child(req)
 	req.request_completed.connect(then); var ok = req.request(to, ["Accept: application/vnd.github+json"] if file == "" else []) == OK
 	if not ok: then.call(HTTPRequest.RESULT_CANT_CONNECT, 0, [], PackedByteArray())
+func _in_snap(): var s = OS.get_environment("SNAP"); return s != "" and exe.begins_with(s + "/")
 func _go(s): state = s; changed.emit()
 func look():
 	_ask(api, "", 15, func(res, code, _h, body):

@@ -61,8 +61,56 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: PipsPlanet-linux
-          path: build/PipsPlanet-linux.tar.gz
+          path: |
+            build/PipsPlanet-linux.tar.gz
+            build/version.txt
           compression-level: 0
+  snap:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PipsPlanet-linux
+          path: build
+      - run: tar xzf build/PipsPlanet-linux.tar.gz -C build
+      - uses: snapcore/action-build@v1
+        id: snap
+      - name: Install it and look at the main menu
+        run: |
+          sudo snap install mesa-2404
+          sudo snap install --dangerous "${{ steps.snap.outputs.snap }}"
+          sudo snap connect pips-planet:gpu-2404 mesa-2404:gpu-2404 || true
+          snap connections pips-planet
+          sudo apt-get install -y -q xvfb imagemagick > /dev/null
+          Xvfb :99 -ac -screen 0 1600x900x24 & sleep 2
+          DISPLAY=:99 timeout 45 snap run pips-planet --windowed --resolution 1600x900 > game.log 2>&1 &
+          sleep 30; DISPLAY=:99 import -window root menu.png; wait %2 || true
+          cat game.log; ! grep -q 'SCRIPT ERROR' game.log
+          test -s ~/snap/pips-planet/common/godot/app_userdata/*/save.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PipsPlanet-snap
+          path: |
+            *.snap
+            menu.png
+      # Main goes to the "edge" channel for trying out. A version tag goes to everyone.
+      # Needs a secret called SNAP_LOGIN. Without it, nothing is sent.
+      - name: Is there a Snap Store login?
+        id: login
+        env:
+          SNAP_LOGIN: ${{ secrets.SNAP_LOGIN }}
+        run: if [ -n "$SNAP_LOGIN" ] && [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "ok=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: snapcore/action-publish@v1
+        if: steps.login.outputs.ok == 'yes'
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAP_LOGIN }}
+        with:
+          snap: ${{ steps.snap.outputs.snap }}
+          release: ${{ github.ref_type == 'tag' && 'stable' || 'edge' }}
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build

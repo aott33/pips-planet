@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pip's Planet
+GenericName=Robot coding game
+Comment=Fly, build, and teach a robot to help
+Exec=pips-planet
+Icon=${SNAP}/meta/gui/pips-planet.png
+Terminal=false
+Categories=Game;KidsGame;
+Keywords=robot;coding;kids;space;
+StartupWMClass=Pip's Planet
